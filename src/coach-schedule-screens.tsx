@@ -41,7 +41,7 @@ function Photo({ source, fallback, label }: { source: ImageSourcePropType; fallb
 export type Student = { enrolledAt?: string; enrollmentId?: number; profileId?: number; name: string; photo: ImageSourcePropType; sen: boolean; age: number; male: boolean }
 type Attendee = { kind: "group"; count: number } | { kind: "single"; student: Student }
 type Program = { key: string; title: string; time: string; startMinutes: number; endMinutes: number; color: string; image: ImageSourcePropType; attendee: Attendee; sen: boolean; course: string }
-export type CoachClass = Program & { id: string; date: Date; lesson: number; roster?: Student[]; totalLessons?: number; centerName?: string; sessionDates?: Date[]; price?: number|null; rating?: number|null; capacity?: number; location?: string; language?: string; ageTag?: string }
+export type CoachClass = Program & { id: string; date: Date; lesson: number; roster?: Student[]; totalLessons?: number; centerName?: string; sessionDates?: Date[]; sessionTimes?: { startMinutes: number; endMinutes: number }[]; price?: number|null; rating?: number|null; capacity?: number; location?: string; language?: string; ageTag?: string }
 export const CoachScheduleContext = createContext<CoachClass[] | null>(null)
 export type Announcement = { id: string; text: string; image?: string }
 
@@ -137,12 +137,14 @@ export function useCoachSchedule() {
   }
 }
 
-function Screen({ title, large = false, medium = false, onBack, children, footer }: { title: string; large?: boolean; medium?: boolean; onBack: () => void; children: ReactNode; footer?: ReactNode }) {
+function Screen({ title, subtitle, large = false, medium = false, onBack, children, footer, headerRight }: { title: string; subtitle?: string; large?: boolean; medium?: boolean; onBack: () => void; children: ReactNode; footer?: ReactNode; headerRight?: ReactNode }) {
   const insets = useSafeAreaInsets()
   return <View style={s.page}>
     <View style={[s.header, { paddingTop: insets.top + 8 }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={s.back} onPress={onBack}><SvgXml xml={ICON.back} width={16} height={16} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={[s.back, !!subtitle && { bottom: 44 }]} onPress={onBack}><SvgXml xml={ICON.back} width={16} height={16} /></Pressable>
       <Text accessibilityRole="header" numberOfLines={1} style={large || medium ? [s.titleLarge, medium && s.titleMedium] : s.title}>{title}</Text>
+      {!!subtitle && <Text numberOfLines={1} style={s.subtitle}>{subtitle}</Text>}
+      {headerRight && <View style={{ position: "absolute", right: 16, bottom: 20 }}>{headerRight}</View>}
     </View>
     <ScrollView contentContainerStyle={[s.content, !footer && { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {children}
@@ -219,16 +221,17 @@ function Going({ attendee: a }: { attendee: Attendee }) {
     : <View style={s.inline}><View style={s.studentAvatar}><Photo source={a.student.photo} /></View><Text style={s.studentName}>{a.student.name}</Text></View>
 }
 
-function ClassCard({ item, dated = true, editing = false, onPress }: { item: CoachClass; dated?: boolean; editing?: boolean; onPress: () => void }) {
-  const a = item.attendee
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}, ${shortDate(item.date)}, ${item.time}`} style={[s.classCard, editing && s.classCardEditing]} onPress={onPress}>
-    <View style={s.timeRow}><View style={[s.ring, { borderColor: item.color }]} /><Text style={s.time}>{item.time}</Text>{dated && <><Dot /><Text style={s.cardDate}>{shortDate(item.date)}</Text></>}</View>
+type WithCoach = CoachClass & { centreCoachName?: string }
+function ClassCard({ item, dated = true, editing = false, showCoach = false, onPress }: { item: CoachClass; dated?: boolean; editing?: boolean; showCoach?: boolean; onPress: () => void }) {
+  const a = item.attendee, coach = showCoach ? (item as WithCoach).centreCoachName : undefined
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}, ${shortDate(item.date)}, ${item.time}${coach ? `, ${coach}` : ""}`} style={[s.classCard, editing && s.classCardEditing]} onPress={onPress}>
+    <View style={s.timeRow}><View style={[s.ring, { borderColor: item.color }]} /><Text style={s.time}>{item.time}</Text>{dated && <><Dot /><Text style={s.cardDate}>{shortDate(item.date)}</Text></>}{!!coach && <><Dot /><Text numberOfLines={1} style={[s.time, s.flexShrink]}>{coach}</Text></>}</View>
     <View style={s.classRow}>
       <View style={s.classPhoto}><Photo source={item.image} fallback={IMG.checkin} /></View>
       <View style={s.classCopy}>
         <Text numberOfLines={1} style={s.classTitle}>{item.title}</Text>
-        <Text style={s.lesson}>Lesson {item.lesson} of {item.totalLessons??LESSONS}</Text>
-        <Going attendee={a} />
+        {showCoach ? <View style={s.inline}><Text style={s.lesson}>Lesson {item.lesson} of {item.totalLessons??LESSONS}</Text><SvgXml xml={ICON.peopleSm} width={14} height={14} /><Text style={s.lesson}>{a.kind === "group" ? a.count : 1}</Text></View> : <Text style={s.lesson}>Lesson {item.lesson} of {item.totalLessons??LESSONS}</Text>}
+        {showCoach && a.kind === "group" ? <View style={s.going}>{GOING.map((src, i) => <Image key={i} source={src} style={[s.goingAvatar, i > 0 && s.goingOverlap]} />)}</View> : <Going attendee={a} />}
         <Text numberOfLines={2} style={s.host}>{item.centerName||HOST_CENTRE}</Text>
       </View>
     </View>
@@ -272,7 +275,7 @@ export function CoachSchedule({ view, cancelled, onChange, onBack, onOpenClass, 
   </Screen>
 }
 
-function MonthCalendar({ month, selected, cancelled, onMonth, onSelect }: { month: Date; selected: Date; cancelled: ReadonlySet<string>; onMonth: (m: Date) => void; onSelect: (d: Date) => void }) {
+export function MonthCalendar({ month, selected, cancelled, onMonth, onSelect, selectionColor }: { month: Date; selected: Date; cancelled: ReadonlySet<string>; onMonth: (m: Date) => void; onSelect: (d: Date) => void; selectionColor?: string }) {
   const { classesOn, upcomingClasses, schedulesOf, titles: PROGRAM_TITLES } = useCoachSchedule()
 
   const first = new Date(month.getFullYear(), month.getMonth(), 1)
@@ -291,7 +294,7 @@ function MonthCalendar({ month, selected, cancelled, onMonth, onSelect }: { mont
       const inMonth = d.getMonth() === month.getMonth(), on = sameDay(d, selected)
       const dots = inMonth ? classesOn(d, cancelled).map((c) => c.color) : []
       return <Pressable key={dayKey(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${d.getDate()} ${MONTH_NAMES[d.getMonth()]}, ${dots.length} classes`} style={s.dayCell} onPress={() => onSelect(d)}>
-        <View style={[s.dayBox, on && s.dayBoxOn]}><Text style={[s.day, !inMonth && { color: CAL_MUTED }, on && s.dayOn]}>{d.getDate()}</Text></View>
+        <View style={[s.dayBox, on && s.dayBoxOn, on && selectionColor ? { backgroundColor: selectionColor, borderRadius: 13 } : null]}><Text style={[s.day, !inMonth && { color: CAL_MUTED }, on && s.dayOn]}>{d.getDate()}</Text></View>
         <View style={s.dayDots}>{dots.map((color, i) => <View key={i} style={[s.dayDot, { borderColor: color }]} />)}</View>
       </Pressable>
     })}</View>)}
@@ -314,16 +317,16 @@ const ACKNOWLEDGEMENTS = [
   "Students are be able join at any point during the course. If student joining mid-course, the student only pays for the remaining classes (e.g. 2 out of 5 classes already finished, thus the student only pays for the 3 remaining classes, not the full program)",
 ]
 
-function LessonDates({ dates, startMinutes, endMinutes, duration, inset = false }: { dates: Date[]; startMinutes: number; endMinutes: number; duration?: string; inset?: boolean }) {
+function LessonDates({ dates, startMinutes, endMinutes, duration, times, inset = false }: { dates: Date[]; startMinutes: number; endMinutes: number; duration?: string; times?: { startMinutes: number; endMinutes: number }[]; inset?: boolean }) {
   return <View style={[s.lessonDates, inset && s.lessonDatesInset]}>
     <Text style={s.lessonDatesTitle}>Lesson dates</Text>
-    {dates.map((d, i) => <View key={dayKey(d)} style={s.lessonDate}>
+    {dates.map((d, i) => { const from = times?.[i]?.startMinutes ?? startMinutes, to = times?.[i]?.endMinutes ?? endMinutes; const length = times ? `${(to - from) / 60} hour${to - from === 60 ? "" : "s"}` : duration; return <View key={`${dayKey(d)}-${i}`} style={s.lessonDate}>
       <Text style={s.lessonNumber}>{i + 1}</Text><Dot />
       <View style={s.lessonCopy}>
         <Text style={s.lessonDay}>{lessonDay(d)}</Text>
-        <View style={s.lessonTimeRow}><Text style={s.lessonTime}>{clock(startMinutes)} - {clock(endMinutes)}</Text>{duration && <Text style={s.lessonDuration}>({duration})</Text>}</View>
+        <View style={s.lessonTimeRow}><Text style={s.lessonTime}>{clock(from)} - {clock(to)}</Text>{length && <Text style={s.lessonDuration}>({length})</Text>}</View>
       </View>
-    </View>)}
+    </View> })}
   </View>
 }
 
@@ -334,16 +337,16 @@ function DatesToggle({ open, label = "Show full dates", onPress }: { open: boole
   </Pressable>
 }
 
-export function ClassDetail({ item, coachName, coachAvatar, attended, onBack, onStudents, onAttendance, onCancel, onRearrange }: { onRearrange?:()=>Promise<void>; item: CoachClass; coachName: string; coachAvatar: ImageSourcePropType | null; attended: boolean; onBack: () => void; onStudents: () => void; onAttendance: () => void; onCancel: () => void }) {
+export function ClassDetail({ item, coachName, coachAvatar, attended, onBack, onStudents, onAttendance, onCancel, onRearrange, onRequestRearrange, onRequestCancel, onAnnounce }: { onRearrange?:()=>Promise<void>; onRequestRearrange?:()=>void; onRequestCancel?:()=>void; onAnnounce?:()=>void; item: CoachClass; coachName: string; coachAvatar: ImageSourcePropType | null; attended: boolean; onBack: () => void; onStudents: () => void; onAttendance: () => void; onCancel: () => void }) {
   const [showDates, setShowDates] = useState(false)
   const dates = programDates(item)
   const students = item.attendee.kind === "group" ? item.attendee.count : 1
   const cancel = () => Alert.alert("Cancel class", `Cancel ${item.title} on ${shortDate(item.date)}? This class will be cancelled.`, [{ text: "Keep class", style: "cancel" }, { text: "Cancel class", style: "destructive", onPress: onCancel }])
   const footer = <View style={s.detailFooter}>
-    <Pressable accessibilityRole="button" style={s.rearrange} onPress={async()=>{try{if(onRearrange)await onRearrange();Alert.alert("Rearrange class",`A rearrangement request for ${shortDate(item.date)} has been sent to the centre.`)}catch(e){Alert.alert("Unable to request rearrangement",(e as Error).message)}}}><Text style={s.buttonText}>Rearrange class</Text></Pressable>
-    <Pressable accessibilityRole="button" hitSlop={8} onPress={cancel}><Text style={s.cancelText}>Cancel class</Text></Pressable>
+    <Pressable accessibilityRole="button" style={s.rearrange} onPress={async()=>{if(onRequestRearrange){onRequestRearrange();return}try{if(onRearrange)await onRearrange();Alert.alert("Rearrange class",`A rearrangement request for ${shortDate(item.date)} has been sent to the centre.`)}catch(e){Alert.alert("Unable to request rearrangement",(e as Error).message)}}}><Text style={s.buttonText}>Rearrange class</Text></Pressable>
+    <Pressable accessibilityRole="button" hitSlop={8} onPress={onRequestCancel || cancel}><Text style={s.cancelText}>Cancel class</Text></Pressable>
   </View>
-  return <Screen title="Class Detail" onBack={onBack} footer={footer}>
+  return <Screen title="Class Detail" onBack={onBack} footer={footer} headerRight={onAnnounce ? <Pressable accessibilityRole="button" accessibilityLabel="Class announcement" onPress={onAnnounce}><Feather name="message-circle" size={21} color="#777" /></Pressable> : undefined}>
     <View style={s.detailCard}>
       <View style={s.timeRow}><View style={[s.ring, { borderColor: item.color }]} /><Text style={s.time}>{item.time}</Text><Dot /><Text style={s.cardDate}>{shortDate(item.date)}</Text></View>
       <View style={s.classRow}>
@@ -361,7 +364,7 @@ export function ClassDetail({ item, coachName, coachAvatar, attended, onBack, on
         <DatesToggle open={showDates} onPress={() => setShowDates((v) => !v)} />
         <View style={s.rule} />
       </View>
-      {showDates && <LessonDates dates={dates} startMinutes={item.startMinutes} endMinutes={item.endMinutes} duration={hours(item)} inset />}
+      {showDates && <LessonDates dates={dates} startMinutes={item.startMinutes} endMinutes={item.endMinutes} duration={hours(item)} times={item.sessionTimes} inset />}
     </View>
 
     <View style={s.attendance}>
@@ -395,11 +398,11 @@ export function ClassDetail({ item, coachName, coachAvatar, attended, onBack, on
   </Screen>
 }
 
-export function StudentList({ item, students, title = "Student List", onBack, onOpen }: { item: CoachClass; title?: string; students?: Student[]; onBack: () => void; onOpen?: (st: Student) => void }) {
+export function StudentList({ item, students, title = "Student List", centred = false, onBack, onOpen }: { item: CoachClass; title?: string; centred?: boolean; students?: Student[]; onBack: () => void; onOpen?: (st: Student) => void }) {
   const enrolled = addDays(programDates(item)[0], -14)
   const roster = rosterOf(item), list = students ?? roster
-  return <Screen title={title} onBack={onBack}>
-    <Text style={s.studentsProgram}>{item.title}</Text>
+  return <Screen title={title} subtitle={centred ? item.title : undefined} medium={centred} onBack={onBack}>
+    {!centred && <Text style={s.studentsProgram}>{item.title}</Text>}
     <View style={s.studentGrid}>{list.map((st) => <Pressable key={studentKey(st)} accessibilityRole={onOpen ? "button" : undefined} accessibilityLabel={onOpen ? `Write feedback for ${st.name}` : undefined} disabled={!onOpen} style={s.studentCell} onPress={() => onOpen?.(st)}>
       <View style={s.kidPhoto}><Photo source={st.photo} label={st.name} /><View style={s.kidShade} /></View>
       <View style={s.kidCopy}>
@@ -446,7 +449,7 @@ export function Announce({ item, coachName, messages, onBack, onSend, onStudents
         <TextInput accessibilityLabel="Type message" value={draft} onChangeText={setDraft} onSubmitEditing={send} returnKeyType="send" placeholder="Type message" placeholderTextColor="#B0B0B0" maxLength={500} style={s.composerText} />
         <Pressable accessibilityRole="button" accessibilityLabel="Attach photo" hitSlop={8} onPress={()=>pickPhotos(1).then(result=>setAttachment(result.uris[0])).catch(e=>Alert.alert("Photo",e.message))}><SvgXml xml={ICON.camera} width={20} height={20} /></Pressable>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Send announcement" accessibilityState={{ disabled: !draft.trim() }} style={s.back} onPress={send}><SvgXml xml={ICON.send} width={24} height={24} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Send announcement" disabled={(!draft.trim() && !attachment) || sending} accessibilityState={{ disabled: (!draft.trim() && !attachment) || sending }} style={s.sendButton} onPress={send}><SvgXml xml={ICON.send} width={24} height={24} /></Pressable>
     </View>
   </KeyboardAvoidingView>
 }
@@ -508,12 +511,12 @@ export function ProgramDetail({ title, cancelled, onBack }: { title: string; can
   </Screen>
 }
 
-export function CheckIns({ cancelled, onBack, onOpen }: { cancelled: ReadonlySet<string>; onBack: () => void; onOpen: (c: CoachClass) => void }) {
+export function CheckIns({ cancelled, onBack, onOpen, showCoach = false }: { cancelled: ReadonlySet<string>; onBack: () => void; onOpen: (c: CoachClass) => void; showCoach?: boolean }) {
   const { classesOn, upcomingClasses, schedulesOf, titles: PROGRAM_TITLES } = useCoachSchedule()
 
   const list = classesOn(startOfDay(new Date()), cancelled)
   return <Screen title="Today’s Check In" medium onBack={onBack}>
-    {list.map((c) => <ClassCard key={c.id} item={c} dated={false} onPress={() => onOpen(c)} />)}
+    {list.map((c) => <ClassCard key={c.id} item={c} dated={false} showCoach={showCoach} onPress={() => onOpen(c)} />)}
     {!list.length && <Text style={s.empty}>No check-ins today.</Text>}
   </Screen>
 }
@@ -566,21 +569,25 @@ export function Attendance({ item, checked, onBack, onCheckIn, onVerify }: { onV
   </Screen>
 }
 
-export function PendingFeedback({ pending, onBack, onOpen }: { pending: PendingClass[]; onBack: () => void; onOpen: (c: CoachClass) => void }) {
+export function PendingFeedback({ pending, onBack, onOpen, showCoach = false }: { pending: PendingClass[]; onBack: () => void; onOpen: (c: CoachClass) => void; showCoach?: boolean }) {
   return <Screen title="Pending Feedback" medium onBack={onBack}>
-    {pending.map(({ item, pending: left, total }) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title}, ${shortDate(item.date)}, ${total - left.length} of ${total} feedback submitted`} style={s.programCard} onPress={() => onOpen(item)}>
+    {pending.map(({ item, pending: left, total }) => { const coach = showCoach ? (item as WithCoach).centreCoachName : undefined; return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title}, ${shortDate(item.date)}, ${total - left.length} of ${total} feedback submitted`} style={s.programCard} onPress={() => onOpen(item)}>
       <View style={s.programPhoto}>
         <Photo source={item.image} fallback={IMG.checkin} />
         {item.sen && <View style={s.senBadge}><SvgXml xml={ICON.tick} width={14} height={14} /><Text style={s.senText}>SEN</Text></View>}
       </View>
-      <View style={s.pendingBody}>
-        <View style={s.programInfo}>
+      <View style={[s.pendingBody, !!coach && s.pendingBodyTall]}>
+        {coach ? <View style={[s.programInfo, s.pendingInfo]}>
+          <View style={s.inline}><Text style={s.checkinLesson}>{item.time}</Text><Dot /><Text numberOfLines={1} style={[s.checkinLesson, s.flexShrink]}>{coach}</Text></View>
+          <Text numberOfLines={1} style={s.checkinTitle}>{item.title}</Text>
+          <Text style={s.checkinLesson}>Lesson {item.lesson} of {item.totalLessons??LESSONS}</Text>
+        </View> : <View style={s.programInfo}>
           <Text numberOfLines={1} style={s.checkinTitle}>{item.title}</Text>
           <View style={s.inline}><Text style={s.checkinTime}>{item.time}</Text><Dot /><Text style={s.checkinLesson}>Lesson {item.lesson} of {item.totalLessons??LESSONS}</Text></View>
-        </View>
+        </View>}
         <View style={s.pendingCount}><SvgXml xml={ICON.warning} width={22} height={22} /><Text style={s.pendingCountText}>{total - left.length}/{total}</Text></View>
       </View>
-    </Pressable>)}
+    </Pressable> })}
     {!pending.length && <Text style={s.empty}>All feedback is up to date.</Text>}
   </Screen>
 }
@@ -609,7 +616,7 @@ function RecordCard({ item, lesson, date, coachName, coachAvatar, onPress, pendi
   </Pressable>
 }
 
-export function Feedback({ item, student, coachName, coachAvatar, onBack, onRecord, onViewRecord, recordSubmitted = false, history = [], onViewHistory }: { history?:CoachClass[]; onViewHistory?:(item:CoachClass)=>void; onViewRecord: (lesson: number) => void; recordSubmitted?: boolean; item: CoachClass; student: Student; coachName: string; coachAvatar: ImageSourcePropType | null; onBack: () => void; onRecord: () => void }) {
+export function Feedback({ item, student, coachName, coachAvatar, centreLogo, onBack, onRecord, onViewRecord, recordSubmitted = false, history = [], onViewHistory }: { centreLogo?: ImageSourcePropType; history?:CoachClass[]; onViewHistory?:(item:CoachClass)=>void; onViewRecord: (lesson: number) => void; recordSubmitted?: boolean; item: CoachClass; student: Student; coachName: string; coachAvatar: ImageSourcePropType | null; onBack: () => void; onRecord: () => void }) {
   const dates = programDates(item)
   const past = item.roster ? [] : Array.from({ length: item.lesson - 1 }, (_, i) => item.lesson - 1 - i)
   return <Screen title="Feedback" onBack={onBack}>
@@ -637,7 +644,7 @@ export function Feedback({ item, student, coachName, coachAvatar, onBack, onReco
     </View>
     <View style={s.hosted}>
       <Text style={s.blockTitle}>Feedback by</Text>
-      <View style={s.hostRow}><Image source={IMG.hostCentre} style={s.hostAvatar} /><Text style={s.hostName}>{item.centerName||HOST_CENTRE}</Text><View style={s.inlineTight}><SvgXml xml={ICON.star} width={14} height={14} /><Text style={s.rating}>{item.roster?(item.rating!=null?Number(item.rating).toFixed(2):"—"):"4.91"}</Text></View></View>
+      <View style={s.hostRow}><Image source={centreLogo ?? IMG.hostCentre} style={s.hostAvatar} /><Text style={s.hostName}>{item.centerName||HOST_CENTRE}</Text>{(!item.roster || item.rating != null) && <View style={s.inlineTight}><SvgXml xml={ICON.star} width={14} height={14} /><Text style={s.rating}>{item.roster ? Number(item.rating).toFixed(2) : "4.91"}</Text></View>}</View>
       <View style={s.hostRow}><View style={[s.hostAvatar, s.hostAvatarEmpty]}>{coachAvatar ? <Image source={coachAvatar} style={s.hostAvatar} /> : <Feather name="user" size={22} color="#BDBDBD" />}</View><View style={s.coachCopy}><Text style={s.hostName}>{coachName}</Text><Text style={s.coachRole}>Program Coach</Text></View></View>
     </View>
     {!recordSubmitted && <View style={s.section}>
@@ -709,7 +716,7 @@ function MultiSelect({ label, options, value, open, onToggle, onChange, readOnly
   </SelectBox>
 }
 
-async function pickPhotos(limit: number) {
+export async function pickPhotos(limit: number) {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
   if (!permission.granted) throw new Error("Photo library permission is required.")
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsMultipleSelection: true, base64: true, selectionLimit: limit, quality: 0.7 })
@@ -719,9 +726,12 @@ async function pickPhotos(limit: number) {
 }
 
 export type LearningRecordValue = { focus: string; progress: string; observed: string[]; strongest: string[]; attention: string[]; suggestion: string; traits: string[]; comment: string; photos: string[] }
-export function LearningRecord({ item, student, onBack, onSave, initialValue, readOnly = false }: { initialValue?: LearningRecordValue; readOnly?: boolean; item: CoachClass; student: Student; onBack: () => void; onSave: (record: LearningRecordValue) => void | Promise<void> }) {
+export function LearningRecord({ item, student, onBack, onSave, initialValue, readOnly = false, centre = false }: { centre?: boolean; initialValue?: LearningRecordValue; readOnly?: boolean; item: CoachClass; student: Student; onBack: () => void; onSave: (record: LearningRecordValue) => void | Promise<void> }) {
   const insets = useSafeAreaInsets()
-  const kind = item.key === "academic" ? RECORD_OPTIONS.academic : RECORD_OPTIONS.activity
+  const academic = item.key === "academic"
+  const kind = academic ? RECORD_OPTIONS.academic : RECORD_OPTIONS.activity
+  const areas = !centre || academic
+  const title = centre ? (academic ? "Academic Learning Record" : "Activity Learning Record") : kind.title
   const [form, setForm] = useState<LearningRecordValue>(initialValue ?? (readOnly ? { focus: item.key === "academic" ? "Understanding number patterns" : "Colour blending and control", progress: "Guided", observed: [kind.observed[1]], strongest: [kind.areas[0]], attention: [kind.areas[1]], suggestion: "Practise the techniques covered in this lesson.", traits: [TRAITS[0]], comment: "", photos: [] } : { focus: "", progress: "", observed: [], strongest: [], attention: [], suggestion: "", traits: [], comment: "", photos: [] }))
   const [openField, setOpenField] = useState<string | null>(null)
   const [error, setError] = useState("")
@@ -737,8 +747,8 @@ export function LearningRecord({ item, student, onBack, onSave, initialValue, re
     if(saving)return
     setOpenField(null)
     const missing = [
-      !form.focus.trim() && "focus of the class", !form.progress && "progress level", !form.observed.length && "what was observed", !form.strongest.length && "strongest area",
-      !form.attention.length && "what needs more attention", !form.suggestion.trim() && "suggestion", !form.traits.length && "learning trait",
+      !form.focus.trim() && "focus of the class", !form.progress && "progress level", !form.observed.length && "what was observed", areas && !form.strongest.length && "strongest area",
+      areas && !form.attention.length && "what needs more attention", !form.suggestion.trim() && "suggestion", !form.traits.length && "learning trait",
     ].filter(Boolean)
     if (missing.length) return setError(`Please complete: ${missing.join(", ")}.`)
     setSaving(true)
@@ -748,7 +758,7 @@ export function LearningRecord({ item, student, onBack, onSave, initialValue, re
   return <KeyboardAvoidingView style={s.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <View style={[s.recordHeader, { paddingTop: insets.top + 8 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={[s.back, s.backInline]} onPress={onBack}><SvgXml xml={ICON.back} width={16} height={16} /></Pressable>
-      <Text accessibilityRole="header" numberOfLines={1} style={s.recordHeaderTitle}>{kind.title}</Text>
+      <Text accessibilityRole="header" numberOfLines={1} style={s.recordHeaderTitle}>{title}</Text>
     </View>
     <ScrollView contentContainerStyle={[s.formContent, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <TextBox readOnly={readOnly} label="What was the focus of the class today?" placeholder="e.g colour blending, bow control" value={form.focus} onChange={(v) => set("focus", v)} />
@@ -761,8 +771,8 @@ export function LearningRecord({ item, student, onBack, onSave, initialValue, re
         <Text style={form.progress ? s.formSelected : s.formPlaceholder}>{form.progress || "Select"}</Text>
       </SelectBox>
       {multi("observed", "What was observed?", kind.observed)}
-      {multi("strongest", "What is the strongest area in learning today?", kind.areas)}
-      {multi("attention", "What required more attention from today’s learning", kind.areas)}
+      {areas && multi("strongest", "What is the strongest area in learning today?", kind.areas)}
+      {areas && multi("attention", "What required more attention from today’s learning", kind.areas)}
       <TextBox readOnly={readOnly} label="What would you suggest the student to work on?" placeholder="e.g Practice slower movements" value={form.suggestion} onChange={(v) => set("suggestion", v)} />
       {multi("traits", "How would you describe student’s learning trait?", TRAITS)}
       <TextBox readOnly={readOnly} tall label="Additional comment (optional)" placeholder={`no more than ${MAX_WORDS} words`} value={form.comment} onChange={(v) => { if (words(v) <= MAX_WORDS) set("comment", v) }} />
@@ -860,6 +870,7 @@ const s = StyleSheet.create({
   cancelText: { fontSize: FONT.caption, lineHeight: 16, color: GREY, textDecorationLine: "underline", textAlign: "center" },
 
   studentsProgram: { fontSize: FONT.body, lineHeight: 26, color: INK, fontWeight: "600", marginBottom: -4 },
+  subtitle: { marginTop: 4, height: 20, lineHeight: 20, maxWidth: "70%", fontSize: FONT.body, color: GREY },
   studentGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 20 }, studentCell: { width: "50%", alignItems: "center", gap: 10 },
   kidPhoto: { width: 106, height: 106, borderRadius: 53, overflow: "hidden" }, kidShade: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.2)" },
   kidCopy: { alignSelf: "stretch", paddingHorizontal: 32 }, kidNameRow: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -881,7 +892,7 @@ const s = StyleSheet.create({
   composerInput: { flex: 1, minHeight: 40, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#B0B0B0" },
   composerText: { flex: 1, fontSize: FONT.caption, color: INK, paddingVertical: 10 }, sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: TEAL, alignItems: "center", justifyContent: "center" },
 
-  programCard: { height: 230, borderRadius: 12, backgroundColor: "white", ...shadow }, programPhoto: { height: 152, borderTopLeftRadius: 12, borderTopRightRadius: 12, overflow: "hidden" },
+  programCard: { borderRadius: 12, backgroundColor: "white", ...shadow }, programPhoto: { aspectRatio: 343 / 152, borderTopLeftRadius: 12, borderTopRightRadius: 12, overflow: "hidden" },
   programBody: { height: 78, padding: 16, flexDirection: "row", justifyContent: "space-between", gap: 12 }, programInfo: { flexShrink: 1, gap: 12 },
   bold: { fontWeight: "600" }, schedules: { fontSize: FONT.body, color: INK, textDecorationLine: "underline" },
   heroPhoto: { height: 212, borderRadius: 12, overflow: "hidden" }, programIntro: { gap: 16 },
@@ -902,6 +913,7 @@ const s = StyleSheet.create({
   scan: { padding: 16, alignItems: "center" }, scanText: { fontSize: FONT.body, lineHeight: 21, color: GREY, textDecorationLine: "underline" },
 
   pendingBody: { height: 78, padding: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 12 },
+  pendingBodyTall: { height: undefined, minHeight: 78, paddingVertical: 14 }, pendingInfo: { gap: 6 }, flexShrink: { flexShrink: 1 },
   pendingCount: { flexDirection: "row", alignItems: "flex-end", gap: 4 }, pendingCountText: { paddingVertical: 3, fontSize: FONT.caption, color: INK },
 
   feedbackMetaLine: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }, feedbackMeta: { gap: 10 }, blockTitle: { fontSize: FONT.headline, color: "black", fontWeight: "600" },

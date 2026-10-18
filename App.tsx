@@ -60,6 +60,7 @@ import {
 } from "./src/auth-screens"
 import { LOGIN_SVGS } from "./src/login-svgs"
 import { CoachFlow } from "./src/coach-screens"
+import { CentreOwnerFlow } from "./src/centre-owner-screens"
 import { FONT } from "./src/typography"
 import { LOCALE_LABELS, nextLocale, tInbox, tMain, tNotification, tSearch, type AppLocale } from "./src/i18n"
 import { schedulesForProgram, type ClassScheduleOption, type LessonDate } from "./src/class-schedules"
@@ -70,6 +71,7 @@ type ClasszPortalRole = "platform_admin" | "center_admin" | "coach" | "parent" |
 
 type Session = {
   token: string
+  portal?: AuthRole
   user: {
     email: string
     name: string
@@ -99,6 +101,7 @@ type RootStackParamList = {
   ForgotPassword: { role: AuthRole }
   CoachSetup: { email?: string } | undefined
   CoachApp: undefined
+  CentreOwnerApp: undefined
   AppTabs: undefined
   CentreDetailApp: undefined
   ReviewApp: undefined
@@ -5786,7 +5789,7 @@ export default function App() {
         ) : (
           <AccountDataProvider token={session.token} selectedProfileId={flowAppState.selectedStudentId} setFlowAppState={setFlowAppState}>
           <Stack.Navigator
-            initialRouteName={["coach", "center_admin"].includes(session.user.role) ? "CoachApp" : "AppTabs"}
+            initialRouteName={session.user.role === "platform_admin" || (session.user.role === "center_admin" && session.portal === "centre") ? "CentreOwnerApp" : session.user.role === "coach" || session.user.role === "center_admin" ? "CoachApp" : "AppTabs"}
             screenOptions={({ navigation, route }) => ({
               headerBackVisible: false,
               headerLeft:
@@ -5799,6 +5802,9 @@ export default function App() {
                     ),
             })}
           >
+            <Stack.Screen name="CentreOwnerApp" options={{ headerShown: false }}>
+              {({ navigation }) => <CentreOwnerFlow email={session.user.email} name={session.user.name} onSignOut={signOut} onSupport={(target) => navigation.navigate(target === "password" ? "ChangePasswordApp" : target === "language" ? "LanguageApp" : target === "terms" ? "EnrollmentTermsApp" : "ContactUsApp")} />}
+            </Stack.Screen>
             <Stack.Screen name="CoachApp" options={{ headerShown: false }}>
               {({ navigation }) => (
                 <CoachFlow

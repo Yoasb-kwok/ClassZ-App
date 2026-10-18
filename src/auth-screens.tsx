@@ -217,7 +217,7 @@ export function LoginFormScreen({
       if (role === "centre" && !["platform_admin", "center_admin"].includes(userRole)) {
         throw new Error("This account is not a centre account.")
       }
-      await onSignIn(session)
+      await onSignIn({ ...session, portal: role })
     } catch (e) {
       setError((e as Error).message || "Unable to sign in")
     } finally {
@@ -498,9 +498,7 @@ export function RegisterFormScreen({
           onPress={async () => {
             setError("")
             if (accountType === "centre") {
-              // TODO(backend): POST /public/centers/register needs centre name, district, category, and mobile.
-              // Those fields are not on this screen, and centre CRM stays on the website.
-              setError("Centre accounts are created on the ClassZ website. This app is for parents and students.")
+              setError("Create your centre account on the ClassZ website, then sign in with Centre to open your business account.")
               return
             }
             setBusy(true)

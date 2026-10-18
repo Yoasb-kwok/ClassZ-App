@@ -1,14 +1,14 @@
 import * as ImagePicker from "expo-image-picker"
 
-export async function pickProfileImage(): Promise<{ preview: string; dataUrl: string } | null> {
+export async function pickProfileImage({ crop = true }: { crop?: boolean } = {}): Promise<{ preview: string; dataUrl: string } | null> {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
   if (!permission.granted) {
     throw new Error("Photo library permission is required.")
   }
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
-    allowsEditing: true,
-    aspect: [1, 1],
+    allowsEditing: crop,
+    ...(crop ? { aspect: [1, 1] as [number, number] } : {}),
     quality: 0.7,
     base64: true,
   })

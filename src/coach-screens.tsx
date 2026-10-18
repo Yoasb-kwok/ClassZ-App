@@ -219,6 +219,11 @@ function Page({ title, subtitle, onBack, left = false, right, children, footer }
   </KeyboardAvoidingView>
 }
 
+// react-native-web's Alert.alert ignores buttons, so confirmation needs the browser dialog there.
+function confirmAction(title: string, message: string, label: string, onConfirm: () => void, destructive = false) {
+  if (Platform.OS === "web") { if (window.confirm(`${title}\n\n${message}`)) onConfirm(); return }
+  Alert.alert(title, message, [{ text: "Cancel", style: "cancel" }, { text: label, style: destructive ? "destructive" : "default", onPress: onConfirm }])
+}
 function Avatar({ uri, size, onEdit }: { uri: CoachProfile["avatar"]; size: number; onEdit?: () => void }) {
   const source: ImageSourcePropType | null = uri == null ? null : typeof uri === "string" ? { uri } : uri
   return <View style={{ width: size, height: size }}>
@@ -455,8 +460,8 @@ function CoachSettings({ profile, onBack, onChange, onAccount, onSupport, onSign
   return <Page title="Settings" onBack={onBack}>
     <View style={s.settingsHead}><Avatar uri={profile.avatar} size={100} onEdit={() => choosePhoto((avatar) => onChange({ avatar }))} /><Text style={s.name}>{profile.displayName || profile.fullName}</Text></View>
     {sections.map((section) => <View key={section.title} style={s.settingsSection}><Text style={s.sectionTitle}>{section.title}</Text>{section.rows.map((row) => <SettingsRow key={row.label} {...row} />)}</View>)}
-    <Pressable accessibilityRole="button" hitSlop={8} style={s.deleteAccount} onPress={() => Alert.alert("Delete account", "To delete your coach account, please contact ClassZ support.", [{ text: "Cancel", style: "cancel" }, { text: "Contact us", onPress: () => onSupport("contact") }])}><Text style={s.deleteText}>Delete account</Text></Pressable>
-    <Pressable accessibilityRole="button" style={[s.primary, s.logout]} onPress={() => Alert.alert("Log Out", "Are you sure you want to log out?", [{ text: "Cancel", style: "cancel" }, { text: "Log Out", style: "destructive", onPress: onSignOut }])}><Text style={s.primaryText}>Log Out</Text></Pressable>
+    <Pressable accessibilityRole="button" hitSlop={8} style={s.deleteAccount} onPress={() => confirmAction("Delete account", "To delete your coach account, please contact ClassZ support.", "Contact us", () => onSupport("contact"))}><Text style={s.deleteText}>Delete account</Text></Pressable>
+    <Pressable accessibilityRole="button" style={[s.primary, s.logout]} onPress={() => confirmAction("Log Out", "Are you sure you want to log out?", "Log Out", onSignOut, true)}><Text style={s.primaryText}>Log Out</Text></Pressable>
   </Page>
 }
 
