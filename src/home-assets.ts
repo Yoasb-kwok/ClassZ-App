@@ -44,6 +44,7 @@ export const NAV_ICONS = {
   Home: require("../assets/figma/nav/home.png"),
   Search: require("../assets/figma/nav/search.png"),
   Calendar: require("../assets/figma/nav/calendar.png"),
+  Schedule: require("../assets/figma/nav/calendar.png"),
   Analytics: require("../assets/figma/nav/chart.png"),
   Profile: require("../assets/figma/nav/profile.png"),
 } as const

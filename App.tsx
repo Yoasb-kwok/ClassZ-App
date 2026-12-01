@@ -151,7 +151,7 @@ type RootStackParamList = {
 type TabsParamList = {
   Home: undefined
   Search: undefined
-  Calendar: undefined
+  Schedule: undefined
   Analytics: undefined
   Profile: undefined
 }
@@ -233,16 +233,16 @@ const DEFAULT_SEARCH_FILTERS: SearchFilterState = {
 
 const APP_TAB_BAR_STYLE = {
   borderTopWidth: 1,
-  borderTopColor: "#E5E7EB",
-  height: 78,
-  paddingTop: 8,
-  paddingBottom: 10,
-  paddingHorizontal: 12,
+  borderTopColor: "#E0E0E0",
+  height: 82,
+  paddingTop: 12,
+  paddingBottom: 22,
+  paddingHorizontal: 24,
   backgroundColor: "#FFFFFF",
   shadowColor: "#809BCE",
-  shadowOpacity: 0.12,
+  shadowOpacity: 0.2,
   shadowOffset: { width: 0, height: -2 },
-  shadowRadius: 10,
+  shadowRadius: 32,
   elevation: 12,
 } as const
 
@@ -290,7 +290,6 @@ function HomeScreen({
   flowAppState,
   setFlowAppState,
   locale,
-  onToggleLocale,
 }: {
   navigation: any
   session: Session
@@ -318,7 +317,7 @@ function HomeScreen({
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+      <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, styles.familyPageContent]}>
         <View style={styles.topHeaderRow}>
           <View style={styles.profileHeader}>
             <Image source={{ uri: accountAvatarUrl(account) }} style={styles.profileAvatarSmall} />
@@ -327,18 +326,15 @@ function HomeScreen({
             </View>
           </View>
           <View style={styles.topHeaderActions}>
-            <Pressable style={styles.localePill} onPress={onToggleLocale}>
-              <Text style={styles.localePillText}>{LOCALE_LABELS[locale]}</Text>
+            <Pressable accessibilityLabel="Notifications" style={styles.iconBubble} onPress={() => navigation.navigate("NotificationApp")}>
+              <SvgXml xml={HOME_HEADER_SVGS.notification} width={16} height={16} />
             </Pressable>
-            <Pressable style={styles.iconBubble} onPress={() => navigation.navigate("NotificationApp")}>
-              <SvgXml xml={HOME_HEADER_SVGS.notification} width={14} height={14} />
-            </Pressable>
-            <Pressable style={styles.iconBubble} onPress={() => navigation.navigate("InboxApp")}>
-              <SvgXml xml={HOME_HEADER_SVGS.inbox} width={14} height={14} />
+            <Pressable accessibilityLabel="Inbox" style={styles.iconBubble} onPress={() => navigation.navigate("InboxApp")}>
+              <SvgXml xml={HOME_HEADER_SVGS.inbox} width={16} height={16} />
             </Pressable>
           </View>
         </View>
-        <Text style={styles.pageTitle}>{t.recommendYou}</Text>
+        <Text style={styles.familySectionTitle}>{t.recommendYou}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -438,7 +434,7 @@ function HomeScreen({
           </View>
         </View>
 
-        <Text style={styles.pageTitle}>{t.trendingWorkshop}</Text>
+        <Text style={styles.familySectionTitle}>{t.trendingWorkshop}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -448,39 +444,30 @@ function HomeScreen({
           {trending.length === 0 ? (
             <Text style={styles.cardMeta}>No workshops are published yet.</Text>
           ) : trending.map((item, idx) => (
-            <View key={item.id} style={styles.homeWideCardOuter}>
-              <View style={styles.homeWideCardShadow}>
-                <Pressable
-                  style={styles.homeWideCard}
-                  onPress={() => {
-                    setFlowAppState((prev) => ({
-                      ...prev,
-                      selectedProgramId: item.id,
-                      selectedCentreId: item.centreId || prev.selectedCentreId,
-                    }))
-                    navigation.navigate("ClassOptionApp")
-                  }}
-                >
-                  <View style={styles.homeWideCardImageWrap}>
-                    <Image
-                      source={item.imageUrl ? { uri: item.imageUrl } : HOME_TRENDING_IMAGES[idx % HOME_TRENDING_IMAGES.length]}
-                      style={styles.homeWideCardImage}
-                      resizeMode="cover"
-                    />
-                  </View>
-                  <View style={styles.homeWideCardBody}>
-                    <Text style={styles.homeWideCardTitle} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    <Text style={styles.homeWideCardMeta}>{item.location || item.category}</Text>
-                  </View>
-                </Pressable>
-              </View>
-            </View>
+            <Pressable
+              key={item.id}
+              style={styles.homeTrendingCard}
+              onPress={() => {
+                setFlowAppState((prev) => ({
+                  ...prev,
+                  selectedProgramId: item.id,
+                  selectedCentreId: item.centreId || prev.selectedCentreId,
+                }))
+                navigation.navigate("ClassOptionApp")
+              }}
+            >
+              <Image
+                source={item.imageUrl ? { uri: item.imageUrl } : HOME_TRENDING_IMAGES[idx % HOME_TRENDING_IMAGES.length]}
+                style={styles.homeTrendingImage}
+                resizeMode="cover"
+              />
+              <Text style={styles.homeTrendingTitle} numberOfLines={1}>{item.title}</Text>
+              <Text style={styles.homeTrendingMeta} numberOfLines={1}>{item.location || item.category}</Text>
+            </Pressable>
           ))}
         </ScrollView>
 
-        <Text style={styles.pageTitle}>{t.getStarted}</Text>
+        <Text style={styles.familySectionTitle}>{t.getStarted}</Text>
         <Pressable style={styles.passportCardShadow} onPress={() => navigation.navigate("Analytics")}>
           <View style={styles.passportCard}>
             <View style={styles.passportHeroWrap}>
@@ -737,7 +724,7 @@ function SearchTabScreen({
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+      <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, styles.familyPageContent]}>
         <Text style={styles.searchPageTitle}>{t.title}</Text>
         <View style={styles.searchInputWrap}>
           <Feather name="search" size={16} color="#717171" />
@@ -1541,7 +1528,7 @@ function buildMonthCells(year: number, month: number) {
 
 function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flowAppState: FlowAppState }) {
   const { enrollments, trials, classes } = useAccountData()
-  const [view, setView] = useState<ScheduleView>("calendar")
+  const [view, setView] = useState<ScheduleView>("upcoming")
   const [selectedScheduleChildId, setSelectedScheduleChildId] = useState<string | null>(null)
   const [scopeMenuOpen, setScopeMenuOpen] = useState(false)
   const [monthCursor, setMonthCursor] = useState(() => {
@@ -2126,11 +2113,11 @@ function CompletedClassDetailScreen({
       </KeyboardAvoidingView>
 
       <View style={styles.classDetailBottomNav}>
-        {(["Home", "Search", "Calendar", "Analytics"] as const).map((screen) => (
+        {(["Home", "Search", "Schedule", "Analytics"] as const).map((screen) => (
           <Pressable key={screen} style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen })}>
             <Image
               source={NAV_ICONS[screen]}
-              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#0ABAB5" : "#8A8A8A" }]}
+              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#3BC8C4" : "#7A7A7A" }]}
             />
           </Pressable>
         ))}
@@ -2243,13 +2230,13 @@ function ScheduleClassDetailScreen({
         {([
           ["Home", "Home"],
           ["Search", "Search"],
-          ["Calendar", "Calendar"],
+          ["Schedule", "Schedule"],
           ["Analytics", "Analytics"],
         ] as const).map(([screen, key]) => (
           <Pressable key={screen} style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen })}>
             <Image
               source={NAV_ICONS[key]}
-              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#0ABAB5" : "#8A8A8A" }]}
+              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#3BC8C4" : "#7A7A7A" }]}
             />
           </Pressable>
         ))}
@@ -2341,11 +2328,11 @@ function VerificationCodeScreen({
       </ScrollView>
 
       <View style={styles.classDetailBottomNav}>
-        {(["Home", "Search", "Calendar", "Analytics"] as const).map((screen) => (
+        {(["Home", "Search", "Schedule", "Analytics"] as const).map((screen) => (
           <Pressable key={screen} style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen })}>
             <Image
               source={NAV_ICONS[screen]}
-              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#0ABAB5" : "#8A8A8A" }]}
+              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#3BC8C4" : "#7A7A7A" }]}
             />
           </Pressable>
         ))}
@@ -2383,7 +2370,7 @@ function AttendanceConfirmedScreen({
           accessibilityLabel="Close attendance confirmation"
           hitSlop={10}
           style={styles.confirmedCloseButton}
-          onPress={() => navigation.navigate("AppTabs", { screen: "Calendar" })}
+          onPress={() => navigation.navigate("AppTabs", { screen: "Schedule" })}
         >
           <Feather name="x" size={18} color="#8A8A8A" />
         </Pressable>
@@ -2495,7 +2482,7 @@ function AnalyticsChildIdentity({ flowAppState, showLevel }: { flowAppState: Flo
 function AnalyticsBottomNavigation({ navigation }: { navigation: any }) {
   return (
     <View style={styles.analyticsBottomNav}>
-      {(["Home", "Search", "Calendar", "Analytics"] as const).map((screen) => (
+      {(["Home", "Search", "Schedule", "Analytics"] as const).map((screen) => (
         <Pressable
           key={screen}
           accessibilityRole="button"
@@ -2505,7 +2492,7 @@ function AnalyticsBottomNavigation({ navigation }: { navigation: any }) {
         >
           <Image
             source={NAV_ICONS[screen]}
-            style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#0ABAB5" : "#9A9A9A" }]}
+            style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#3BC8C4" : "#7A7A7A" }]}
           />
         </Pressable>
       ))}
@@ -2827,10 +2814,10 @@ function ProfileScreen({
           <Text style={styles.profilePageTitle}>Profile</Text>
           <View style={styles.profileTitleActions}>
             <Pressable accessibilityLabel="Notifications" style={styles.profileRoundAction} onPress={() => navigation.navigate("NotificationApp")}>
-              <Feather name="bell" size={17} color="#8A8A8A" />
+              <Feather name="bell" size={16} color="#7A7A7A" />
             </Pressable>
             <Pressable accessibilityLabel="Inbox" style={styles.profileRoundAction} onPress={() => navigation.navigate("InboxApp")}>
-              <Feather name="message-square" size={17} color="#8A8A8A" />
+              <Feather name="message-square" size={16} color="#7A7A7A" />
             </Pressable>
             </View>
           </View>
@@ -2885,35 +2872,35 @@ function ProfileScreen({
         </Pressable>
         </View>
 
-        <Text style={styles.profileSettingsTitle}>Advance Settings</Text>
+        <Text style={styles.profileSettingsTitle}>Personal setting</Text>
         <View style={styles.profileSettingsList}>
           <Pressable style={styles.profileSettingRow} onPress={() => navigation.navigate("LanguageApp")}>
             <View style={styles.profileSettingLabelRow}>
-              <Feather name="globe" size={17} color="#666666" />
+              <View style={styles.profileSettingIconWell}><Feather name="globe" size={16} color="#222222" /></View>
               <Text style={styles.profileSettingLabel}>Language</Text>
             </View>
-            <Feather name="chevron-right" size={20} color="#777777" />
+            <Feather name="chevron-right" size={16} color="#222222" />
           </Pressable>
           <Pressable style={styles.profileSettingRow} onPress={() => navigation.navigate("ChangePasswordApp")}>
             <View style={styles.profileSettingLabelRow}>
-              <Feather name="lock" size={17} color="#666666" />
+              <View style={styles.profileSettingIconWell}><Feather name="lock" size={16} color="#222222" /></View>
               <Text style={styles.profileSettingLabel}>Change password</Text>
             </View>
-            <Feather name="chevron-right" size={20} color="#777777" />
+            <Feather name="chevron-right" size={16} color="#222222" />
           </Pressable>
           <Pressable style={styles.profileSettingRow} onPress={() => navigation.navigate("EnrollmentTermsApp")}>
             <View style={styles.profileSettingLabelRow}>
-              <Feather name="file-text" size={17} color="#666666" />
+              <View style={styles.profileSettingIconWell}><Feather name="file-text" size={16} color="#222222" /></View>
               <Text style={styles.profileSettingLabel}>Terms &amp; Conditions</Text>
             </View>
-            <Feather name="chevron-right" size={20} color="#777777" />
+            <Feather name="chevron-right" size={16} color="#222222" />
           </Pressable>
           <Pressable style={styles.profileSettingRow} onPress={() => navigation.navigate("ContactUsApp")}>
             <View style={styles.profileSettingLabelRow}>
-              <Feather name="help-circle" size={17} color="#666666" />
+              <View style={styles.profileSettingIconWell}><Feather name="help-circle" size={16} color="#222222" /></View>
               <Text style={styles.profileSettingLabel}>Help centre</Text>
             </View>
-            <Feather name="chevron-right" size={20} color="#777777" />
+            <Feather name="chevron-right" size={16} color="#222222" />
           </Pressable>
         </View>
 
@@ -3675,7 +3662,7 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
 
   return (
     <SafeAreaView style={styles.profileScreen} edges={["top", "bottom"]}>
-      <ProfileFlowHeader navigation={navigation} title="Add Child" />
+      <ProfileFlowHeader navigation={navigation} title="Child Details" />
       <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           style={styles.page}
@@ -3906,13 +3893,13 @@ function FavouriteScreen({
         {([
           ["Home", "home"],
           ["Search", "search"],
-          ["Calendar", "calendar"],
+          ["Schedule", "schedule"],
           ["Analytics", "analytics"],
         ] as const).map(([screen, key]) => (
           <Pressable key={screen} style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen })}>
             <Image
               source={NAV_ICONS[screen]}
-              style={[styles.realTabIcon, { tintColor: key === "search" ? "#0ABAB5" : "#8A8A8A" }]}
+              style={[styles.realTabIcon, { tintColor: key === "search" ? "#3BC8C4" : "#7A7A7A" }]}
             />
           </Pressable>
         ))}
@@ -4230,7 +4217,7 @@ function ReservationConfirmedScreen({
   const selectedBookingChild = student
   const { schedule, total } = route.params
 
-  const openTimetable = () => navigation.navigate("AppTabs", { screen: "Calendar" })
+  const openTimetable = () => navigation.navigate("AppTabs", { screen: "Schedule" })
 
   return (
     <SafeAreaView style={styles.confirmedScreen} edges={["top", "bottom"]}>
@@ -5617,17 +5604,17 @@ function AppTabs({
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarShowLabel: false,
-        tabBarActiveTintColor: "#0ABAB5",
-        tabBarInactiveTintColor: "#9CA3AF",
+        tabBarActiveTintColor: "#3BC8C4",
+        tabBarInactiveTintColor: "#7A7A7A",
         tabBarStyle: APP_TAB_BAR_STYLE,
         tabBarItemStyle: {
-          height: 60,
+          height: 48,
           alignItems: "center",
           justifyContent: "center",
         },
         tabBarIconStyle: {
-          width: 34,
-          height: 30,
+          width: 24,
+          height: 24,
           marginTop: 0,
           marginBottom: 0,
         },
@@ -5684,7 +5671,7 @@ function AppTabs({
           />
         )}
       </Tab.Screen>
-      <Tab.Screen name="Calendar">
+      <Tab.Screen name="Schedule">
         {(props) => <CalendarTabScreen {...props} flowAppState={flowAppState} />}
       </Tab.Screen>
       <Tab.Screen name="Analytics">
@@ -5996,6 +5983,8 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   page: { flex: 1, backgroundColor: "#fff" },
   pageContent: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 24, gap: 16 },
+  familyPageContent: { paddingHorizontal: 16, gap: 20 },
+  familySectionTitle: { fontSize: 22, fontWeight: "600", color: "#000000" },
   notificationPageContent: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 0 },
   notificationItem: { paddingVertical: 14, gap: 4 },
   notificationCategory: {
@@ -6221,18 +6210,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pageTitle: { fontSize: FONT.title, fontWeight: "700", color: "#111827" },
-  searchPageTitle: { fontSize: FONT.display, fontWeight: "700", color: "#111827" },
-  helloText: { fontSize: FONT.headline, fontWeight: "600", color: "#111827" },
+  searchPageTitle: { fontSize: 22, fontWeight: "600", color: "#000000" },
+  helloText: { fontSize: FONT.headline, fontWeight: "400", color: "#000000" },
   microText: { fontSize: FONT.caption, color: "#6B7280" },
   topHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  topHeaderActions: { flexDirection: "row", gap: 6, alignItems: "center" },
+  topHeaderActions: { flexDirection: "row", gap: 8, alignItems: "center" },
   iconBubble: {
-    width: 30,
-    height: 30,
+    width: 35,
+    height: 35,
     borderRadius: 100,
     backgroundColor: "#EBEBEB",
-    borderWidth: 1,
-    borderColor: "#EBEBEB",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -6259,38 +6246,36 @@ const styles = StyleSheet.create({
   horizontalCardsContent: {
     flexDirection: "row",
     alignItems: "flex-start",
-    paddingTop: 8,
-    paddingBottom: 16,
-    paddingRight: 8,
+    paddingTop: 0,
+    paddingBottom: 4,
+    paddingRight: 16,
+    gap: 12,
   },
   homeWideCardOuter: {
-    marginRight: 14,
-    paddingHorizontal: 2,
+    marginRight: 0,
   },
   homeWideCardShadow: {
-    width: 270,
+    width: 290,
     borderRadius: 12,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.12,
     shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 12,
-    elevation: 8,
+    shadowRadius: 16,
+    elevation: 4,
   },
   homeWideCard: {
     width: "100%",
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
     backgroundColor: "#fff",
     overflow: "hidden",
   },
   homeWideCardImage: { width: "100%", height: 152 },
   homeWideCardImageWrap: { width: "100%", height: 152, position: "relative", backgroundColor: "#F3F4F6" },
-  homeWideCardBody: { padding: 12, gap: 6, backgroundColor: "#fff" },
-  homeWideCardTopMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2, gap: 8 },
-  ratingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  homeWideCardRating: { fontSize: FONT.caption, color: "#111827", fontWeight: "500" },
+  homeWideCardBody: { padding: 16, gap: 12, backgroundColor: "#fff", minHeight: 78 },
+  homeWideCardTopMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  ratingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  homeWideCardRating: { fontSize: FONT.body, color: "#222222", fontWeight: "400" },
   senBadge: { borderRadius: 4, borderWidth: 1, borderColor: "#D1D5DB", backgroundColor: "#fff", paddingHorizontal: 6, paddingVertical: 2 },
   senBadgeOnImage: {
     position: "absolute",
@@ -6314,14 +6299,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   senBadgeText: { fontSize: FONT.caption, color: "#222222", fontWeight: "600" },
-  homeWideCardTitle: { flex: 1, fontSize: FONT.body, fontWeight: "700", color: "#222222" },
-  homeWideCardMeta: { fontSize: FONT.secondary, color: "#5E5E5E" },
-  homeBannerImage: { width: "100%", height: 150, borderRadius: 12 },
-  categoryContainer: { paddingVertical: 6, paddingHorizontal: 0 },
-  categoriesRow: { flexDirection: "row", gap: 10, justifyContent: "space-between" },
+  homeWideCardTitle: { flex: 1, fontSize: FONT.body, fontWeight: "600", color: "#222222" },
+  homeWideCardMeta: { fontSize: FONT.body, color: "#5E5E5E" },
+  homeTrendingCard: { width: 290, gap: 10 },
+  homeTrendingImage: { width: 290, height: 152, borderRadius: 12, backgroundColor: "#F3F4F6" },
+  homeTrendingTitle: { fontSize: FONT.headline, fontWeight: "500", color: "#222222" },
+  homeTrendingMeta: { fontSize: FONT.body, fontWeight: "400", color: "#5E5E5E" },
+  homeBannerImage: { width: "100%", height: 100, borderRadius: 12 },
+  categoryContainer: { paddingVertical: 0, paddingHorizontal: 9 },
+  categoriesRow: { flexDirection: "row", gap: 20, justifyContent: "flex-start" },
   categoryIconCard: {
-    width: 68,
-    minHeight: 66,
+    width: 66,
+    height: 66,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "#DDDDDD",
@@ -6329,8 +6318,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
   },
   categoryIconCardActive: { borderColor: "#0ABAB5", backgroundColor: "#EFFFFE" },
   categoryIconImage: { width: 25, height: 25 },
@@ -6350,16 +6339,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#fff",
     shadowColor: "#000",
-    shadowOpacity: 0.14,
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 14,
-    elevation: 5,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 16,
+    elevation: 4,
   },
   passportCard: {
     width: "100%",
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
     backgroundColor: "#fff",
     overflow: "hidden",
     padding: 0,
@@ -6393,22 +6380,22 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   passportBody: {
-    padding: 12,
-    gap: 6,
+    padding: 16,
+    gap: 12,
     backgroundColor: "#fff",
   },
-  passportTitle: { fontSize: FONT.body, fontWeight: "700", color: "#222222" },
-  passportDesc: { fontSize: FONT.secondary, fontWeight: "400", color: "#5E5E5E", lineHeight: 18 },
+  passportTitle: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
+  passportDesc: { fontSize: FONT.body, fontWeight: "400", color: "#5E5E5E", lineHeight: 17 },
   tagGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   tagCard: { width: "48%", minHeight: 82, borderRadius: 12, backgroundColor: "#EEF7FF", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   tagCardActive: { backgroundColor: "#E0FBF9", borderWidth: 1, borderColor: "#0ABAB5" },
   tagCardImage: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" },
   tagCardOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.15)" },
   tagText: { fontSize: FONT.headerTitle, color: "#0F172A", fontWeight: "600" },
-  searchCategoryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between" },
+  searchCategoryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 20 },
   searchCategoryCard: {
-    width: "47.5%",
-    height: 88,
+    width: "47%",
+    height: 90,
     borderRadius: 12,
     overflow: "hidden",
     justifyContent: "flex-end",
@@ -6423,8 +6410,8 @@ const styles = StyleSheet.create({
     height: 100,
     opacity: 0.95,
   },
-  searchCategoryText: { fontSize: FONT.headline, fontWeight: "600", color: "#FFFFFF", zIndex: 2 },
-  searchCategoryTabsScroll: { marginHorizontal: -24, borderBottomWidth: 1, borderBottomColor: "#ECECEC" },
+  searchCategoryText: { fontSize: FONT.headline, fontWeight: "500", color: "#FFFFFF", zIndex: 2 },
+  searchCategoryTabsScroll: { marginHorizontal: -16, borderBottomWidth: 1, borderBottomColor: "#ECECEC" },
   searchCategoryTabs: { paddingHorizontal: 14, alignItems: "stretch" },
   searchCategoryTab: {
     width: 64,
@@ -6436,10 +6423,10 @@ const styles = StyleSheet.create({
     borderBottomColor: "transparent",
   },
   searchCategoryTabActive: { borderBottomColor: "#222222" },
-  searchCategoryTabText: { fontSize: FONT.micro, fontWeight: "500", color: "#B9B9B9" },
+  searchCategoryTabText: { fontSize: FONT.micro, fontWeight: "600", color: "#CCCCCC" },
   searchCategoryTabTextActive: { color: "#222222" },
   searchFilterButton: { alignSelf: "flex-start", paddingVertical: 1 },
-  searchFilterText: { fontSize: FONT.body, color: "#343434", textDecorationLine: "underline" },
+  searchFilterText: { fontSize: FONT.body, fontWeight: "400", color: "#222222" },
   searchFilterScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   searchFilterPageContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 20 },
   searchFilterCloseButton: {
@@ -6508,7 +6495,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 5,
   },
-  searchResultImageWrap: { width: "100%", height: 150, position: "relative", backgroundColor: "#F3F4F6" },
+  searchResultImageWrap: { width: "100%", height: 152, position: "relative", backgroundColor: "#F3F4F6" },
   searchResultImage: { width: "100%", height: "100%" },
   searchResultSenBadge: {
     position: "absolute",
@@ -6532,17 +6519,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  searchResultBody: { paddingHorizontal: 14, paddingVertical: 13, gap: 8 },
+  searchResultBody: { padding: 16, gap: 12 },
   searchResultTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  searchResultTitle: { flex: 1, fontSize: FONT.body, fontWeight: "700", color: "#222222" },
-  searchResultRating: { fontSize: FONT.secondary, color: "#343434" },
-  searchResultMeta: { fontSize: FONT.secondary, color: "#5E5E5E" },
+  searchResultTitle: { flex: 1, fontSize: FONT.body, fontWeight: "600", color: "#222222" },
+  searchResultRating: { fontSize: FONT.body, fontWeight: "400", color: "#222222" },
+  searchResultMeta: { fontSize: FONT.body, color: "#5E5E5E" },
   searchEmptyState: { alignItems: "center", paddingVertical: 42, gap: 7 },
   searchEmptyTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#343434" },
   searchEmptyText: { fontSize: FONT.secondary, color: "#777777", textAlign: "center" },
   searchBannerBtn: {
     width: "100%",
-    height: 150,
+    height: 100,
     borderRadius: 12,
     overflow: "hidden",
     alignItems: "center",
@@ -6551,19 +6538,19 @@ const styles = StyleSheet.create({
   searchBannerImage: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" },
   searchBannerOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.18)" },
   searchBannerOverlayTeal: { backgroundColor: "rgba(10,186,181,0.35)" },
-  searchBannerText: { fontSize: FONT.headline, fontWeight: "600", color: "#FFFFFF", zIndex: 2 },
+  searchBannerText: { fontSize: FONT.headline, fontWeight: "500", color: "#FFFFFF", zIndex: 2 },
   searchInputWrap: {
-    borderRadius: 12,
+    height: 51,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
+    borderColor: "#B0B0B0",
     backgroundColor: "#fff",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 12,
-    paddingVertical: 10,
   },
-  searchInput: { flex: 1, fontSize: FONT.headline, color: "#111827" },
+  searchInput: { flex: 1, fontSize: 16, color: "#222222", paddingVertical: 0 },
   centreDetailScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   centreDetailScrollContent: { paddingBottom: 18 },
   centreDetailHeroWrap: { width: "100%", height: 230, position: "relative", backgroundColor: "#E5E7EB" },
@@ -6618,7 +6605,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  programListHeaderTitle: { fontSize: FONT.headerTitle, fontWeight: "600", color: "#222222" },
+  programListHeaderTitle: { fontSize: 16, fontWeight: "400", color: "#000000" },
   programListHeaderSpacer: { width: 40, height: 40 },
   programListContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 34, gap: 20 },
   programListCard: {
@@ -6788,19 +6775,19 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 30,
     gap: 14,
   },
-  scheduleTitle: { fontSize: FONT.title, fontWeight: "700", color: "#111111" },
+  scheduleTitle: { fontSize: 22, fontWeight: "600", color: "#000000" },
   scheduleScopeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   scheduleScopeButton: { flexDirection: "row", alignItems: "center", gap: 8 },
   scheduleScopeAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#E5E7EB" },
   scheduleAllAvatars: { width: 64, flexDirection: "row", alignItems: "center" },
   scheduleScopeAvatarOverlap: { marginLeft: -18, borderWidth: 1.5, borderColor: "#FFFFFF" },
-  scheduleScopeText: { fontSize: FONT.bodyLg, fontWeight: "600", color: "#333333" },
-  scheduleTransactions: { fontSize: FONT.caption, color: "#222222", textDecorationLine: "underline" },
+  scheduleScopeText: { fontSize: 18, fontWeight: "600", color: "#222222" },
+  scheduleTransactions: { fontSize: FONT.caption, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
   scheduleScopeMenu: {
     borderRadius: 14,
     paddingVertical: 6,
@@ -6826,15 +6813,18 @@ const styles = StyleSheet.create({
   scheduleScopeMenuSingleAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#E5E7EB" },
   scheduleScopeMenuName: { flex: 1, fontSize: FONT.bodyLg, fontWeight: "600", color: "#333333" },
   scheduleSegment: {
-    borderRadius: 18,
-    padding: 3,
+    width: 310,
+    alignSelf: "center",
+    height: 41,
+    borderRadius: 50,
+    padding: 4,
     flexDirection: "row",
-    backgroundColor: "#EEEEEE",
+    backgroundColor: "#EBEBEB",
   },
   scheduleSegmentButton: {
     flex: 1,
-    minHeight: 34,
-    borderRadius: 16,
+    minHeight: 33,
+    borderRadius: 500,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -6846,7 +6836,7 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 1,
   },
-  scheduleSegmentText: { fontSize: FONT.caption, fontWeight: "600", color: "#333333" },
+  scheduleSegmentText: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
   scheduleCalendarCard: {
     borderRadius: 14,
     paddingHorizontal: 12,
@@ -6886,32 +6876,31 @@ const styles = StyleSheet.create({
   scheduleDayDotSelected: { backgroundColor: "#FFFFFF" },
   scheduleSelectedDateLabel: { fontSize: FONT.body, color: "#222222", fontWeight: "700", marginBottom: 2 },
   scheduleViewAll: { alignSelf: "flex-end" },
-  scheduleViewAllText: { fontSize: FONT.caption, color: "#222222", textDecorationLine: "underline" },
+  scheduleViewAllText: { fontSize: FONT.caption, fontWeight: "600", color: "#222222" },
   scheduleList: { gap: 14 },
   scheduleCard: {
-    borderRadius: 14,
-    paddingHorizontal: 13,
-    paddingVertical: 12,
-    gap: 8,
+    borderRadius: 12,
+    padding: 16,
+    gap: 10,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 11,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 16,
     elevation: 3,
   },
-  scheduleCardTimeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  scheduleCardDot: { width: 7, height: 7, borderRadius: 4 },
-  scheduleCardTime: { fontSize: FONT.micro, color: "#6B6B6B" },
+  scheduleCardTimeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  scheduleCardDot: { width: 8, height: 8, borderRadius: 4 },
+  scheduleCardTime: { fontSize: FONT.caption, fontWeight: "400", color: "#222222" },
   scheduleCardMain: { flexDirection: "row", gap: 12 },
   scheduleCardImage: { width: 96, height: 92, borderRadius: 9, backgroundColor: "#E5E7EB" },
   scheduleCardCopy: { flex: 1, gap: 4 },
-  scheduleCardTitle: { fontSize: FONT.body, fontWeight: "700", color: "#222222" },
-  scheduleCardLesson: { fontSize: FONT.caption, fontWeight: "600", color: "#333333" },
+  scheduleCardTitle: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
+  scheduleCardLesson: { fontSize: FONT.caption, fontWeight: "600", color: "#222222" },
   scheduleCardChildRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  scheduleCardChildAvatar: { width: 21, height: 21, borderRadius: 11, backgroundColor: "#E5E7EB" },
-  scheduleCardChildName: { fontSize: FONT.micro, color: "#444444" },
-  scheduleCardCentre: { fontSize: FONT.micro, lineHeight: 13, color: "#8A8A8A" },
+  scheduleCardChildAvatar: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#E5E7EB" },
+  scheduleCardChildName: { fontSize: FONT.micro, fontWeight: "600", color: "#222222" },
+  scheduleCardCentre: { fontSize: FONT.micro, lineHeight: 12, color: "#5E5E5E" },
   transactionsContent: {
     width: "100%",
     maxWidth: 520,
@@ -7091,11 +7080,13 @@ const styles = StyleSheet.create({
   classDetailPersonRole: { fontSize: FONT.body, color: "#7A7A7A" },
   classDetailFinePrint: { fontSize: FONT.caption, lineHeight: 18, color: "#6B6B6B" },
   classDetailBottomNav: {
-    height: 64,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#DADADA",
+    height: 82,
+    borderTopWidth: 1,
+    borderTopColor: "#E0E0E0",
+    paddingTop: 12,
+    paddingBottom: 22,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     backgroundColor: "#FFFFFF",
   },
   verificationContent: {
@@ -7165,38 +7156,37 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-    paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingHorizontal: 16,
+    paddingTop: 8,
     paddingBottom: 30,
     gap: 20,
   },
   profileTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  profilePageTitle: { fontSize: FONT.title, fontWeight: "700", color: "#111111" },
+  profilePageTitle: { fontSize: 22, fontWeight: "600", color: "#000000" },
   profileTitleActions: { flexDirection: "row", alignItems: "center", gap: 10 },
   profileRoundAction: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#F1F2F2",
+    width: 35,
+    height: 35,
+    borderRadius: 18,
+    backgroundColor: "#EBEBEB",
     alignItems: "center",
     justifyContent: "center",
   },
   profileSummaryCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 18,
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+    gap: 8,
+    borderRadius: 12,
+    padding: 16,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 16,
     elevation: 3,
   },
   profileIdentity: { width: 126, alignItems: "center" },
-  profileMainAvatar: { width: 86, height: 86, borderRadius: 43, backgroundColor: "#E5E7EB" },
+  profileMainAvatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: "#E5E7EB" },
   profileAvatarEdit: {
     position: "absolute",
     right: -2,
@@ -7217,56 +7207,64 @@ const styles = StyleSheet.create({
     borderRadius: 1,
     backgroundColor: "#FFFFFF",
   },
-  profileMainName: { marginTop: 8, fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  profileLocation: { marginTop: 3, fontSize: FONT.caption, color: "#8A8A8A" },
+  profileMainName: { marginTop: 5, fontSize: FONT.headline, fontWeight: "600", color: "#000000" },
+  profileLocation: { marginTop: 5, fontSize: FONT.micro, fontWeight: "400", color: "#5E5E5E" },
   profileStats: { flex: 1 },
-  profileStat: { paddingVertical: 4, gap: 1 },
-  profileStatValue: { fontSize: FONT.heading, fontWeight: "700", color: "#222222" },
-  profileStatLabel: { fontSize: FONT.caption, fontWeight: "600", color: "#555555" },
+  profileStat: { paddingVertical: 4, gap: 4 },
+  profileStatValue: { fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
+  profileStatLabel: { fontSize: FONT.micro, fontWeight: "600", color: "#222222" },
   profileStatDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E4E4E4" },
-  profileFeatureRow: { flexDirection: "row", gap: 16 },
+  profileFeatureRow: { flexDirection: "row", gap: 20 },
   profileFeatureCard: {
     flex: 1,
-    minHeight: 168,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 16,
+    height: 162,
+    borderRadius: 12,
+    padding: 16,
     alignItems: "center",
     justifyContent: "space-between",
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 16,
     elevation: 3,
   },
   profileFeatureIcon: { flex: 1, alignItems: "center", justifyContent: "center" },
-  profileFeatureImage: { width: 112, height: 112 },
-  profileFeatureTitle: { fontSize: FONT.headline, fontWeight: "600", color: "#333333" },
-  profileSettingsTitle: { marginTop: 4, fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
+  profileFeatureImage: { width: 105, height: 105 },
+  profileFeatureTitle: { fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
+  profileSettingsTitle: { fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
   profileSettingsList: { marginTop: -6 },
   profileSettingRow: {
-    minHeight: 54,
+    minHeight: 42,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#E4E4E4",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingVertical: 5,
   },
-  profileSettingLabelRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  profileSettingLabel: { fontSize: FONT.bodyLg, color: "#555555" },
-  profileDeleteButton: { alignSelf: "center", marginTop: -4 },
-  profileDeleteText: { fontSize: FONT.caption, color: "#8A8A8A", textDecorationLine: "underline" },
+  profileSettingIconWell: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#F4F4F4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  profileSettingLabelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  profileSettingLabel: { fontSize: FONT.body, fontWeight: "400", color: "#222222" },
+  profileDeleteButton: { alignSelf: "stretch", marginTop: -4 },
+  profileDeleteText: { fontSize: FONT.caption, fontWeight: "400", color: "#5E5E5E", textAlign: "center" },
   profileLogoutButton: {
-    width: "58%",
-    minHeight: 46,
-    borderRadius: 10,
-    backgroundColor: "#2A2A2A",
+    width: 200,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: "#222222",
     alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
   },
-  profileLogoutText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
+  profileLogoutText: { fontSize: 13, fontWeight: "600", color: "#FFFFFF" },
   profileFlowHeader: {
     height: 66,
     paddingHorizontal: 20,
@@ -7633,11 +7631,13 @@ const styles = StyleSheet.create({
   favouriteMeta: { fontSize: FONT.body, color: "#777777" },
   favouritePrice: { fontWeight: "700", color: "#222222" },
   favouriteBottomNav: {
-    height: 64,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#DADADA",
+    height: 82,
+    borderTopWidth: 1,
+    borderTopColor: "#E0E0E0",
+    paddingTop: 12,
+    paddingBottom: 22,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     backgroundColor: "#FFFFFF",
   },
   favouriteBottomNavItem: { flex: 1, height: "100%", alignItems: "center", justifyContent: "center" },
@@ -8253,11 +8253,13 @@ const styles = StyleSheet.create({
   activityInsightItemTitle: { fontSize: FONT.bodyLg, lineHeight: 20, fontWeight: "700", color: "#1A1A1A" },
   activityInsightItemBody: { fontSize: FONT.secondary, lineHeight: 18, color: "#6A6A6A" },
   analyticsBottomNav: {
-    height: 64,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#DADADA",
+    height: 82,
+    borderTopWidth: 1,
+    borderTopColor: "#E0E0E0",
+    paddingTop: 12,
+    paddingBottom: 22,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     backgroundColor: "#FFFFFF",
   },
   kpiRow: { flexDirection: "row", gap: 10 },
@@ -8391,17 +8393,15 @@ const styles = StyleSheet.create({
   bottomNavIconActive: { backgroundColor: "#EFFFFE" },
   bottomNavIcon: { width: 20, height: 20, resizeMode: "contain" },
   realTabIconWrap: {
-    width: 34,
-    height: 30,
-    borderRadius: 10,
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
-    transform: [{ translateY: 0 }],
   },
   realTabIconWrapActive: { backgroundColor: "transparent" },
-  realTabIcon: { width: 21, height: 21, resizeMode: "contain" },
-  profileTabAvatar: { width: 25, height: 25, borderRadius: 13, borderWidth: 1, borderColor: "#D8D8D8" },
-  profileTabAvatarActive: { borderWidth: 2, borderColor: "#0ABAB5" },
+  realTabIcon: { width: 24, height: 24, resizeMode: "contain" },
+  profileTabAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  profileTabAvatarActive: { borderWidth: 2, borderColor: "#3BC8C4" },
   primaryDisabledMain: { opacity: 0.45 },
 })
