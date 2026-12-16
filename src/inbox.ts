@@ -1,6 +1,7 @@
 export type InboxThread = {
   id: string
   centre: string
+  image?: string
   preview: string
   date: string
   time: string

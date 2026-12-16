@@ -2018,7 +2018,7 @@ function CompletedClassDetailScreen({
     childImage: FIGMA_ASSETS.reservation.child,
   }
   const centre = flowAppState.centres.find((item) => item.id === flowAppState.selectedCentreId) || null
-  const [rating, setRating] = useState(4)
+  const [rating, setRating] = useState(0)
   const [review, setReview] = useState("")
   const [submitting,setSubmitting]=useState(false)
   const [submitted,setSubmitted]=useState(false)
@@ -2036,7 +2036,7 @@ function CompletedClassDetailScreen({
         >
           <View style={styles.classDetailProgramCard}>
             <View style={styles.scheduleCardTimeRow}>
-              <View style={[styles.scheduleCardDot, { backgroundColor: "#0ABAB5" }]} />
+              <View style={[styles.scheduleCardDot, { borderColor: "#0ABAB5" }]} />
               <Text style={styles.classDetailTime}>{enrollment?`${formatScheduleRange(enrollment.class.start_time,enrollment.class.end_time)} · ${formatScheduleDate(enrollment.class.start_time)}`:""}</Text>
             </View>
             <View style={styles.classDetailProgramRow}>
@@ -2183,8 +2183,10 @@ function ScheduleClassDetailScreen({
       <ScrollView style={styles.page} contentContainerStyle={styles.classDetailContent} showsVerticalScrollIndicator={false}>
         <View style={styles.classDetailProgramCard}>
           <View style={styles.scheduleCardTimeRow}>
-            <View style={[styles.scheduleCardDot, { backgroundColor: color }]} />
-            <Text style={styles.classDetailTime}>{time} · {date}</Text>
+            <View style={[styles.scheduleCardDot, { borderColor: color }]} />
+            <Text style={styles.classDetailTime}>{time}</Text>
+            <View style={styles.figmaDot} />
+            <Text style={styles.classDetailTime}>{date}</Text>
           </View>
           <View style={styles.classDetailProgramRow}>
             <Image source={{ uri: image }} style={styles.classDetailProgramImage} resizeMode="cover" />
@@ -2199,9 +2201,11 @@ function ScheduleClassDetailScreen({
           </View>
         </View>
 
-        {route.params.enrollmentId&&<Pressable accessibilityRole="button" style={styles.classDetailVerificationButton} onPress={()=>navigation.navigate("CompletedClassDetailApp",{transactionId:"",enrollmentId:route.params.enrollmentId})}><Text style={styles.classDetailVerificationText}>Rate this program</Text></Pressable>}
         <View style={styles.classDetailVerification}>
-          <Text style={styles.classDetailVerificationHint}>Share this code or QR with your child to check in</Text>
+          <Text style={styles.classDetailVerificationHint}>
+            <Text style={styles.classDetailVerificationHintStrong}>Share this code or QR</Text>
+            {" with your child to check in"}
+          </Text>
           <Pressable
             accessibilityRole="button"
             style={styles.classDetailVerificationButton}
@@ -2307,7 +2311,7 @@ function VerificationCodeScreen({
       <ScrollView style={styles.page} contentContainerStyle={styles.verificationContent} showsVerticalScrollIndicator={false}>
         <View style={styles.verificationProgramCard}>
           <View style={styles.scheduleCardTimeRow}>
-            <View style={[styles.scheduleCardDot, { backgroundColor: params.color }]} />
+            <View style={[styles.scheduleCardDot, { borderColor: params.color }]} />
             <Text style={styles.classDetailTime}>{params.time} · {params.date}</Text>
           </View>
           <View style={styles.classDetailProgramRow}>
@@ -2416,7 +2420,7 @@ function AttendanceConfirmedScreen({
 
         <View style={styles.verificationProgramCard}>
           <View style={styles.scheduleCardTimeRow}>
-            <View style={[styles.scheduleCardDot, { backgroundColor: params.color }]} />
+            <View style={[styles.scheduleCardDot, { borderColor: params.color }]} />
             <Text style={styles.classDetailTime}>{params.time} · {params.date}</Text>
           </View>
           <View style={styles.classDetailProgramRow}>
@@ -2719,18 +2723,14 @@ function AnalyticsDashboardScreen({
 
         <View style={styles.analyticsMetricRow}>
           <View style={styles.dashboardMetricCard}>
-            <View style={styles.dashboardMetricValueRow}>
-              <Image source={art.recordIcon} style={styles.dashboardMetricIcon} resizeMode="contain" />
-              <Text style={styles.dashboardMetricValue}>{recordCount}</Text>
-            </View>
+            <Feather name="folder" size={16} color="#FFFFFF" />
             <Text style={styles.dashboardMetricLabel}>{copy.recordLabel}</Text>
+            <Text style={styles.dashboardMetricValue}>{recordCount}</Text>
           </View>
           <View style={styles.dashboardMetricCard}>
-            <View style={styles.dashboardMetricValueRow}>
-              <Image source={art.programIcon} style={styles.dashboardMetricIcon} resizeMode="contain" />
-              <Text style={styles.dashboardMetricValue}>{lessons.length}</Text>
-            </View>
+            <Feather name="folder" size={16} color="#FFFFFF" />
             <Text style={styles.dashboardMetricLabel}>{copy.programLabel}</Text>
+            <Text style={styles.dashboardMetricValue}>{lessons.length}</Text>
           </View>
         </View>
 
@@ -3451,12 +3451,8 @@ function ChildProfileScreen({
                     {child.level}
                   </Text>
                 </View>
-                {child.years > 0 ? (
-                  <>
-                    <Text style={styles.childProfileYearValue}>{child.years}</Text>
-                    <Text style={styles.childProfileYearLabel}>Years on ClassZ</Text>
-                  </>
-                ) : null}
+                <Text style={styles.childProfileYearValue}>{child.years > 0 ? child.years : "—"}</Text>
+                <Text style={styles.childProfileYearLabel}>Years on ClassZ</Text>
                 <View style={styles.childCardDivider} />
                 <View style={styles.childSchoolRow}>
                   <Text style={styles.childSchoolName}>
@@ -4476,7 +4472,7 @@ function PromoteCodeScreen({
   setFlowAppState: React.Dispatch<React.SetStateAction<FlowAppState>>
 }) {
   const [code, setCode] = useState("")
-  const [termsOpen, setTermsOpen] = useState(false)
+  const [termsCoupon, setTermsCoupon] = useState<ApiCoupon | null>(null)
   const [coupons, setCoupons] = useState<ApiCoupon[]>([])
   const [available, setAvailable] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -4569,7 +4565,7 @@ function PromoteCodeScreen({
               <View style={styles.promoteCardBody}>
                 <View style={styles.promoteCardCopy}>
                   {coupon.min_spend != null && coupon.min_spend !== "" ? <Text style={styles.promoteSpend}>Min. spend ${coupon.min_spend}</Text> : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Coupon terms" style={styles.promoteCentresRow} onPress={() => setTermsOpen(true)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Coupon terms" style={styles.promoteCentresRow} onPress={() => setTermsCoupon(coupon)}>
                     <Text style={styles.promoteCentres}>Selected centres only</Text>
                     <Feather name="chevron-down" size={14} color="#8A8A8A" />
                   </Pressable>
@@ -4584,14 +4580,29 @@ function PromoteCodeScreen({
           )
         })}
       </ScrollView>
-      <Modal visible={termsOpen} transparent animationType="slide" onRequestClose={() => setTermsOpen(false)}>
+      <Modal visible={termsCoupon != null} transparent animationType="slide" onRequestClose={() => setTermsCoupon(null)}>
         <View style={styles.promoteSheetRoot}>
-          <Pressable accessibilityLabel="Close terms" style={styles.promoteSheetBackdrop} onPress={() => setTermsOpen(false)} />
+          <Pressable accessibilityLabel="Close terms" style={styles.promoteSheetBackdrop} onPress={() => setTermsCoupon(null)} />
           <View style={styles.promoteSheet}>
-            <Pressable accessibilityLabel="Close" hitSlop={8} style={styles.promoteSheetClose} onPress={() => setTermsOpen(false)}>
+            <Pressable accessibilityLabel="Close" hitSlop={8} style={styles.promoteSheetClose} onPress={() => setTermsCoupon(null)}>
               <Feather name="x" size={16} color="#777777" />
             </Pressable>
             <Text style={styles.promoteSheetTitle}>Terms of use</Text>
+            <View style={styles.promoteOfferRow}>
+              <View style={styles.promoteTicketIcon}>
+                <MaterialCommunityIcons name="ticket-percent" size={12} color="#FFFFFF" />
+              </View>
+              <Text style={styles.promoteOffer}>
+                {termsCoupon?.amount != null && termsCoupon.amount !== "" ? `$${termsCoupon.amount} OFF` : (termsCoupon?.title || termsCoupon?.code || "Coupon")}
+              </Text>
+            </View>
+            {termsCoupon?.min_spend != null && termsCoupon.min_spend !== "" ? (
+              <Text style={styles.promoteSpend}>Min. spend ${termsCoupon.min_spend}</Text>
+            ) : null}
+            <Text style={styles.promoteCentres}>Selected centres only</Text>
+            {termsCoupon?.expires_at ? (
+              <Text style={styles.promoteExpiry}>Expires on {formatScheduleDate(termsCoupon.expires_at)}</Text>
+            ) : null}
             <View style={styles.promoteTerms}>
               {PROMOTE_TERMS.map((term) => (
                 <View key={term} style={styles.promoteTermRow}>
@@ -4600,7 +4611,7 @@ function PromoteCodeScreen({
                 </View>
               ))}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Got it" style={styles.reservationReserveButton} onPress={() => setTermsOpen(false)}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Got it" style={styles.reservationReserveButton} onPress={() => setTermsCoupon(null)}>
               <Text style={styles.reservationReserveButtonText}>Got it</Text>
             </Pressable>
           </View>
@@ -4821,7 +4832,8 @@ function InboxAppScreen({
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <ProfileFlowHeader navigation={navigation} title={showArchived ? t.archived : t.title} />
       <ScrollView style={styles.page} contentContainerStyle={styles.inboxPageContent}>
         {!showArchived && archivedThreads.length > 0 ? (
           <Pressable style={styles.inboxArchivedRow} onPress={() => setShowArchived(true)}>
@@ -4872,9 +4884,10 @@ function InboxAppScreen({
                   navigation.navigate("InboxMessageApp", { threadId: thread.id })
                 }}
               >
-                <View style={styles.inboxThreadAvatar}>
-                  <Text style={styles.inboxThreadAvatarText}>Z</Text>
-                </View>
+                <Image
+                  source={{ uri: thread.image || FIGMA_ASSETS.reservation.host }}
+                  style={styles.inboxThreadAvatar}
+                />
                 <View style={styles.inboxThreadBody}>
                   <View style={styles.inboxThreadTitleRow}>
                     <Text
@@ -5019,7 +5032,7 @@ function InboxMessageAppScreen({
   )
 }
 
-function NotificationAppScreen({ locale }: { locale: AppLocale }) {
+function NotificationAppScreen({ navigation, locale }: { navigation: any; locale: AppLocale }) {
   const t = tNotification(locale)
   const { notifications, classNotices, readIds,markRead:persistRead } = useAccountData()
   const items = getNotificationsLatestFirst(
@@ -5038,10 +5051,11 @@ function NotificationAppScreen({ locale }: { locale: AppLocale }) {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <ProfileFlowHeader navigation={navigation} title={t.title} />
       <ScrollView style={styles.page} contentContainerStyle={styles.notificationPageContent}>
         {items.length === 0 ? (
-          <Text style={styles.cardMeta}>{t.empty}</Text>
+          <Text style={styles.programListEmpty}>{t.empty}</Text>
         ) : (
           items.map((item, idx) => (
             <Pressable key={item.id} onPress={() => markRead(item.id)} style={styles.notificationItem}>
@@ -5049,9 +5063,7 @@ function NotificationAppScreen({ locale }: { locale: AppLocale }) {
                 {categoryLabel(item)}
               </Text>
               <View style={styles.notificationSenderRow}>
-                <View style={styles.notificationAvatar}>
-                  <Text style={styles.notificationAvatarText}>Z</Text>
-                </View>
+                <Image source={{ uri: FIGMA_ASSETS.reservation.host }} style={styles.notificationAvatar} />
                 <Text
                   style={[styles.notificationCentre, item.unread ? styles.notificationTextUnread : null]}
                   numberOfLines={1}
@@ -5981,7 +5993,7 @@ export default function App() {
             <Stack.Screen name="CompanionApp" options={{ headerShown: false }}>
               {(props) => <LearningCompanionScreen {...props} childName={selectedStudentOf(flowAppState).name} />}
             </Stack.Screen>
-            <Stack.Screen name="InboxApp" options={{ title: tInbox(locale).title }}>
+            <Stack.Screen name="InboxApp" options={{ headerShown: false }}>
               {(props) => <InboxAppScreen {...props} locale={locale} />}
             </Stack.Screen>
             <Stack.Screen
@@ -5990,11 +6002,8 @@ export default function App() {
             >
               {(props) => <InboxMessageAppScreen {...props} locale={locale} />}
             </Stack.Screen>
-            <Stack.Screen
-              name="NotificationApp"
-              options={{ title: tNotification(locale).title }}
-            >
-              {() => <NotificationAppScreen locale={locale} />}
+            <Stack.Screen name="NotificationApp" options={{ headerShown: false }}>
+              {(props) => <NotificationAppScreen {...props} locale={locale} />}
             </Stack.Screen>
             <Stack.Screen name="FigmaFlowLibrary" component={FigmaFlowLibraryScreen} options={{ title: "Figma Flow Library" }} />
             <Stack.Screen name="FigmaFlowDetail" component={FigmaFlowDetailScreen} options={{ title: "Flow Detail" }} />
@@ -6033,37 +6042,28 @@ const styles = StyleSheet.create({
   pageContent: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 24, gap: 16 },
   familyPageContent: { paddingHorizontal: 16, gap: 20 },
   familySectionTitle: { fontSize: 22, fontWeight: "600", color: "#000000" },
-  notificationPageContent: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 0 },
-  notificationItem: { paddingVertical: 14, gap: 4 },
+  notificationPageContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 20 },
+  notificationItem: { gap: 4 },
   notificationCategory: {
-    fontSize: FONT.caption,
+    fontSize: 12,
     fontWeight: "400",
     color: "#222222",
     letterSpacing: 0.75,
   },
   notificationSenderRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  notificationAvatar: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: "#F4AE00",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  notificationAvatarText: { fontSize: 9, fontWeight: "800", color: "#5C3A00" },
-  notificationCentre: { flex: 1, fontSize: FONT.caption, fontWeight: "400", color: "#222222" },
-  notificationNote: { fontSize: FONT.body, fontWeight: "400", color: "#222222", lineHeight: 20 },
-  notificationMetaRow: { flexDirection: "row", gap: 10, marginTop: 2 },
-  notificationMeta: { fontSize: FONT.micro, fontWeight: "400", color: "#5E5E5E" },
-  notificationTextUnread: { fontWeight: "700" },
+  notificationAvatar: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#E5E7EB" },
+  notificationCentre: { flex: 1, fontSize: 12, fontWeight: "400", color: "#222222" },
+  notificationNote: { fontSize: 14, fontWeight: "400", color: "#222222", lineHeight: 18 },
+  notificationMetaRow: { flexDirection: "row", gap: 10 },
+  notificationMeta: { fontSize: 10, fontWeight: "400", color: "#5E5E5E" },
+  notificationTextUnread: { fontWeight: "600" },
   notificationDivider: {
-    marginTop: 14,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: "#E5E7EB",
-    marginLeft: 8,
+    backgroundColor: "#E6E6E6",
+    marginHorizontal: 8,
   },
   inboxPageContent: { paddingTop: 8, paddingBottom: 24 },
-  inboxSearchPad: { paddingHorizontal: 24, marginBottom: 8 },
+  inboxSearchPad: { paddingHorizontal: 16, marginBottom: 16 },
   inboxArchivedRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -6105,18 +6105,15 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#F4AE00",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: "#E5E7EB",
   },
-  inboxThreadAvatarText: { fontSize: 18, fontWeight: "800", color: "#5C3A00" },
   inboxThreadBody: { flex: 1, gap: 4 },
   inboxThreadTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  inboxThreadCentre: { flex: 1, fontSize: FONT.caption, fontWeight: "400", color: "#222222" },
-  inboxThreadPreview: { fontSize: FONT.body, fontWeight: "400", color: "#222222" },
+  inboxThreadCentre: { flex: 1, fontSize: 12, fontWeight: "400", color: "#222222" },
+  inboxThreadPreview: { fontSize: 14, fontWeight: "400", color: "#222222" },
   inboxThreadMetaRow: { flexDirection: "row", gap: 10 },
-  inboxThreadMeta: { fontSize: FONT.micro, color: "#5E5E5E" },
-  inboxUnreadText: { fontWeight: "700" },
+  inboxThreadMeta: { fontSize: 10, color: "#5E5E5E" },
+  inboxUnreadText: { fontWeight: "600" },
   inboxDivider: {
     position: "absolute",
     left: 24,
@@ -6160,9 +6157,9 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   inboxMessageHeaderCopy: { flex: 1, alignItems: "flex-start", justifyContent: "center" },
-  inboxMessageHeaderTitle: { fontSize: FONT.body, lineHeight: 17, fontWeight: "500", color: "#222222" },
-  inboxMessageHeaderSpacer: { width: 40, height: 40 },
-  inboxResponseTime: { marginTop: 4, fontSize: FONT.micro, color: "#8A8A8A" },
+  inboxMessageHeaderTitle: { fontSize: 16, lineHeight: 20, fontWeight: "400", color: "#000000" },
+  inboxMessageHeaderSpacer: { width: 0, height: 0 },
+  inboxResponseTime: { marginTop: 2, paddingLeft: 32, fontSize: 10, color: "#7A7A7A" },
   inboxChatContent: {
     width: "100%",
     maxWidth: 520,
@@ -6179,34 +6176,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  inboxTodayBadgeText: { fontSize: FONT.micro, fontWeight: "600", color: "#555555" },
-  inboxBubbleRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  inboxTodayBadgeText: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  inboxBubbleRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   inboxBubbleRowMine: { justifyContent: "flex-end" },
-  inboxChatAvatarImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#E5E7EB" },
-  inboxBubbleCol: { maxWidth: "74%", gap: 4 },
+  inboxChatAvatarImage: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#E5E7EB" },
+  inboxBubbleCol: { width: 268, maxWidth: "74%", gap: 4 },
   inboxBubbleColMine: { alignItems: "flex-end" },
   inboxBubble: {
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "#FFFFFF",
   },
   inboxBubbleCentre: {
     backgroundColor: "#F5F5F5",
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderBottomRightRadius: 12,
-    borderBottomLeftRadius: 4,
+    borderBottomLeftRadius: 0,
   },
   inboxBubbleMine: {
     backgroundColor: "#222222",
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 4,
+    borderBottomRightRadius: 0,
   },
-  inboxBubbleText: { fontSize: FONT.body, color: "#292929", lineHeight: 20 },
+  inboxBubbleText: { fontSize: 12, color: "#292929", lineHeight: 18 },
   inboxBubbleTextMine: { color: "#FFFFFF" },
-  inboxBubbleTime: { fontSize: FONT.caption, color: "#7A7A7A" },
+  inboxBubbleTime: { fontSize: 10, color: "#7A7A7A" },
   inboxBubbleTimeMine: { textAlign: "right" },
   inboxComposerWrap: {
     width: "100%",
@@ -6243,9 +6236,9 @@ const styles = StyleSheet.create({
   },
   inboxComposerInput: {
     flex: 1,
-    fontSize: FONT.body,
+    fontSize: 12,
     color: "#222222",
-    lineHeight: 20,
+    lineHeight: 16,
     maxHeight: 80,
     paddingTop: 0,
     paddingBottom: 0,
@@ -6441,9 +6434,9 @@ const styles = StyleSheet.create({
   tagCardImage: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" },
   tagCardOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.15)" },
   tagText: { fontSize: FONT.headerTitle, color: "#0F172A", fontWeight: "600" },
-  searchCategoryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 16, justifyContent: "space-between" },
+  searchCategoryGrid: { flexDirection: "row", flexWrap: "wrap", columnGap: 31, rowGap: 16 },
   searchCategoryCard: {
-    width: "47.5%",
+    width: 156,
     height: 90,
     borderRadius: 12,
     overflow: "hidden",
@@ -6463,19 +6456,20 @@ const styles = StyleSheet.create({
   searchCategoryTabsScroll: { marginHorizontal: -16, borderBottomWidth: 1, borderBottomColor: "#ECECEC" },
   searchCategoryTabs: { paddingHorizontal: 14, alignItems: "stretch" },
   searchCategoryTab: {
-    width: 64,
+    width: 66,
     minHeight: 62,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 5,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
+    padding: 12,
   },
   searchCategoryTabActive: { borderBottomColor: "#222222" },
   searchCategoryTabText: { fontSize: FONT.micro, fontWeight: "600", color: "#CCCCCC" },
   searchCategoryTabTextActive: { color: "#222222" },
   searchFilterButton: { alignSelf: "flex-start", paddingVertical: 1 },
-  searchFilterText: { fontSize: FONT.body, fontWeight: "400", color: "#222222" },
+  searchFilterText: { fontSize: 14, fontWeight: "400", color: "#222222", textDecorationLine: "underline" },
   searchFilterScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   searchFilterPageContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 },
   searchFilterCloseButton: {
@@ -6579,7 +6573,8 @@ const styles = StyleSheet.create({
   searchEmptyTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#343434" },
   searchEmptyText: { fontSize: FONT.secondary, color: "#777777", textAlign: "center" },
   searchBannerBtn: {
-    width: "100%",
+    width: 332,
+    alignSelf: "center",
     height: 100,
     borderRadius: 12,
     overflow: "hidden",
@@ -6965,16 +6960,14 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   transactionCard: {
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingTop: 13,
-    paddingBottom: 14,
+    borderRadius: 12,
+    padding: 16,
     gap: 10,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.09,
-    shadowOffset: { width: 0, height: 5 },
-    shadowRadius: 12,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
     elevation: 4,
   },
   transactionCardPressed: { opacity: 0.72 },
@@ -7092,46 +7085,46 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingBottom: 30,
-    gap: 18,
+    gap: 20,
   },
   classDetailProgramCard: {
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: 12,
+    padding: 16,
     gap: 10,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 13,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  classDetailTime: { fontSize: FONT.caption, color: "#555555" },
-  classDetailProgramRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  classDetailProgramImage: { width: 104, height: 104, borderRadius: 10, backgroundColor: "#E5E7EB" },
-  classDetailProgramCopy: { flex: 1, gap: 6 },
-  classDetailProgramTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  classDetailLesson: { fontSize: FONT.body, fontWeight: "600", color: "#333333" },
-  classDetailVerification: { gap: 12, paddingHorizontal: 16 },
-  classDetailVerificationHint: { fontSize: FONT.caption, fontWeight: "600", color: "#555555", textAlign: "center" },
+  classDetailTime: { fontSize: 12, color: "#222222", letterSpacing: 0.4 },
+  classDetailProgramRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  classDetailProgramImage: { width: 93, minHeight: 96, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  classDetailProgramCopy: { flex: 1, gap: 10 },
+  classDetailProgramTitle: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  classDetailLesson: { fontSize: 12, fontWeight: "600", color: "#222222" },
+  classDetailVerification: { gap: 20, paddingHorizontal: 16 },
+  classDetailVerificationHint: { fontSize: 12, fontWeight: "400", color: "#222222", textAlign: "center" },
+  classDetailVerificationHintStrong: { fontSize: 12, fontWeight: "600", color: "#222222" },
   classDetailVerificationButton: {
-    minHeight: 46,
-    borderRadius: 9,
-    backgroundColor: "#2A2A2A",
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: "#222222",
     alignItems: "center",
     justifyContent: "center",
   },
-  classDetailVerificationText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
-  classDetailSection: { gap: 15 },
-  classDetailSectionTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  classDetailPersonRow: { flexDirection: "row", alignItems: "center", gap: 13 },
-  classDetailAvatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#E5E7EB" },
-  classDetailPersonCopy: { flex: 1, gap: 3 },
-  classDetailPersonName: { fontSize: FONT.bodyLg, lineHeight: 19, fontWeight: "600", color: "#222222" },
-  classDetailPersonNameFill: { flex: 1, fontSize: FONT.bodyLg, lineHeight: 19, fontWeight: "600", color: "#222222" },
-  classDetailPersonRole: { fontSize: FONT.body, color: "#7A7A7A" },
+  classDetailVerificationText: { fontSize: 13, fontWeight: "600", color: "#FFFFFF" },
+  classDetailSection: { gap: 16 },
+  classDetailSectionTitle: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  classDetailPersonRow: { flexDirection: "row", alignItems: "center", gap: 20, paddingHorizontal: 16 },
+  classDetailAvatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: "#E5E7EB" },
+  classDetailPersonCopy: { flex: 1, gap: 4 },
+  classDetailPersonName: { fontSize: 14, lineHeight: 18, fontWeight: "600", color: "#222222" },
+  classDetailPersonNameFill: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: "600", color: "#222222" },
+  classDetailPersonRole: { fontSize: 14, color: "#222222" },
   classDetailFinePrint: { fontSize: FONT.caption, lineHeight: 18, color: "#6B6B6B" },
   classDetailBottomNav: {
     height: 82,
@@ -7338,26 +7331,27 @@ const styles = StyleSheet.create({
   personalAvatarWrap: { alignSelf: "center", marginTop: 4, marginBottom: 16, width: 100, height: 100 },
   personalAvatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: "#E5E7EB" },
   personalField: {
-    minHeight: 70,
+    minHeight: 69,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    justifyContent: "center",
+    gap: 4,
   },
-  personalFieldLabel: { fontSize: FONT.caption, color: "#8A8A8A" },
-  personalFieldInput: { flex: 1, paddingVertical: 4, fontSize: FONT.headline, color: "#333333" },
-  personalVerifiedRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  personalVerifiedInput: { flex: 1, paddingVertical: 4, fontSize: FONT.headline, color: "#333333" },
-  personalVerifyLink: { fontSize: FONT.body, color: "#222222", textDecorationLine: "underline" },
+  personalFieldLabel: { fontSize: 12, color: "#717171" },
+  personalFieldInput: { flex: 1, paddingVertical: 0, fontSize: 16, color: "#222222" },
+  personalVerifiedRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  personalVerifiedInput: { flex: 1, paddingVertical: 0, fontSize: 16, color: "#222222" },
+  personalVerifyLink: { fontSize: 12, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
   personalPhoneField: {
-    minHeight: 70,
+    minHeight: 69,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
     flexDirection: "row",
     alignItems: "stretch",
-    paddingRight: 14,
   },
   personalCountryField: { width: 106, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", gap: 5 },
   personalCountryValueRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -7384,12 +7378,12 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   passwordField: {
-    minHeight: 58,
+    minHeight: 56,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: FONT.headline,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
     color: "#222222",
     backgroundColor: "#FFFFFF",
   },
@@ -7628,12 +7622,12 @@ const styles = StyleSheet.create({
   },
   addChildBirthdayHint: { fontSize: FONT.caption, color: "#8A8A8A", paddingHorizontal: 4 },
   addChildField: {
-    minHeight: 58,
+    minHeight: 56,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: FONT.bodyLg,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
     color: "#222222",
     backgroundColor: "#FFFFFF",
   },
@@ -7651,16 +7645,16 @@ const styles = StyleSheet.create({
   },
   favouriteFilter: { fontSize: FONT.body, color: "#222222", textDecorationLine: "underline" },
   favouriteCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  favouriteImageWrap: { height: 160, position: "relative" },
+  favouriteImageWrap: { height: 152, position: "relative" },
   favouriteImage: { width: "100%", height: "100%", backgroundColor: "#E5E7EB" },
   favouriteSenBadge: {
     position: "absolute",
@@ -7676,7 +7670,7 @@ const styles = StyleSheet.create({
   },
   favouriteSenText: { fontSize: FONT.caption, color: "#222222" },
   favouriteHeart: { position: "absolute", top: 10, right: 10, padding: 3 },
-  favouriteCardBody: { paddingHorizontal: 14, paddingVertical: 13, gap: 8 },
+  favouriteCardBody: { height: 78, padding: 16, justifyContent: "space-between" },
   favouriteCardTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   favouriteCardTitle: { flex: 1, fontSize: FONT.body, fontWeight: "600", color: "#222222" },
   favouriteRating: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -7896,15 +7890,14 @@ const styles = StyleSheet.create({
   reviewHeaderSpacer: { width: 40, height: 40 },
   reviewContent: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 34, gap: 20 },
   reviewCard: {
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-    gap: 13,
+    padding: 16,
+    gap: 12,
     shadowColor: "#000000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 5 },
-    shadowRadius: 12,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
     elevation: 4,
   },
   reviewCardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
@@ -7935,15 +7928,15 @@ const styles = StyleSheet.create({
   memberProfileHeaderSpacer: { width: 34, height: 34 },
   memberProfileContent: { paddingHorizontal: 16, paddingBottom: 44, gap: 18 },
   memberProfileSummaryCard: {
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 16,
-    gap: 14,
+    gap: 12,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 9,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
   memberProfileIdentityRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   memberProfileAvatar: { width: 86, height: 86, borderRadius: 43, backgroundColor: "#E5E7EB" },
@@ -8223,24 +8216,16 @@ const styles = StyleSheet.create({
   dashboardPictureUnlock: { marginTop: 10, fontSize: FONT.caption, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
   dashboardMetricCard: {
     flex: 1,
-    minHeight: 96,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 14,
-    elevation: 4,
+    minHeight: 111,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: "flex-start",
+    justifyContent: "flex-start",
+    gap: 4,
+    backgroundColor: "#0ABAB5",
   },
-  dashboardMetricValueRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
-  dashboardMetricIcon: { width: 26, height: 26 },
-  dashboardMetricValue: { fontSize: 28, lineHeight: 32, fontWeight: "700", color: "#1A1A1A" },
-  dashboardMetricLabel: { fontSize: FONT.caption, lineHeight: 16, color: "#4A4A4A", textAlign: "center" },
+  dashboardMetricValue: { fontSize: 16, fontWeight: "500", color: "#FFFFFF" },
+  dashboardMetricLabel: { fontSize: 10, lineHeight: 14, color: "#FFFFFF" },
   dashboardRecordCard: {
     borderRadius: 14,
     paddingHorizontal: 14,
