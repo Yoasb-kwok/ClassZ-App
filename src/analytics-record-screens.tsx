@@ -100,14 +100,27 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
 export function ClassRecordScreen({ navigation, route }: { navigation: any; route: { params: { programTitle: string; lesson: string } } }) {
   const {learning}=useAccountData()
   const record=(learning?.lessons||[]).flatMap(l=>l.records||[]).find(r=>String(r.id)===route.params.lesson)
-  const fields: [string,string|undefined][] = record ? [["Class focus",record.class_focus],["Progress",record.progress_level],["What was observed",record.observed?.join("\n")],["Strongest areas",record.strongest_areas?.join("\n")],["Needs more attention",record.attention_areas?.join("\n")],["Next steps",record.student_work_on],["Coach comment",record.additional_comment]]:[]
+  const fields: [string, string | undefined][] = record ? [
+    ["Today’s Focus", record.class_focus],
+    ["What We Observed", record.observed?.join("\n")],
+    ["Strongest areas", record.strongest_areas?.join("\n")],
+    ["Needs more attention", record.attention_areas?.join("\n")],
+    ["What to work on", record.student_work_on],
+    ["Progress", record.progress_level],
+    ["Coach comment", record.additional_comment],
+  ] : []
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <RecordHeader navigation={navigation} title="Class Record" />
       <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
         <Text style={styles.heroTitle}>{route.params.programTitle}</Text>
         <Meta icon="calendar">{formatRecordDate(record?.created_at)}</Meta>
-        {fields.filter(([,value])=>value).map(([label,value])=><View key={label} style={styles.recordListCard}><View style={styles.recordListCopy}><Text style={styles.recordListTitle}>{label}</Text><Text style={styles.noteBody}>{value}</Text></View></View>)}
+        {fields.filter(([, value]) => value).map(([label, value]) => (
+          <View key={label} style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>{label}</Text>
+            <Text style={styles.noteBody}>{value}</Text>
+          </View>
+        ))}
         {record?.photo_url&&<Image accessibilityLabel="Learning record photo" source={{uri:assetUrl(record.photo_url)!}} style={{width:"100%",height:240,borderRadius:12}} resizeMode="contain"/>}
         {!record&&<Text style={styles.noteBody}>This record is no longer available. Refresh your learning records.</Text>}
       </ScrollView>
@@ -194,11 +207,11 @@ const styles = StyleSheet.create({
   sectionCard: { padding: 16, borderRadius: 8, backgroundColor: "#FFFFFF", shadowColor: "#000000", shadowOpacity: 0.1, shadowOffset: { width: 0, height: 3 }, shadowRadius: 9, elevation: 3 },
   noteCardHeading: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   noteArt: { width: 42, height: 42 },
-  sectionTitle: { fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
+  noteBody: { fontSize: 10, lineHeight: 16, color: "#222222" },
+  sectionTitle: { fontSize: 16, fontWeight: "500", color: "#222222" },
   noteBlock: { paddingVertical: 15, gap: 7 },
   noteDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#E2E2E2" },
   noteTitle: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
-  noteBody: { fontSize: FONT.caption, lineHeight: 18, color: "#333333" },
   sectionHeading: { marginTop: 8, fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
   recentCard: { padding: 14, borderRadius: 8, backgroundColor: "#FFFFFF", shadowColor: "#000000", shadowOpacity: 0.09, shadowOffset: { width: 0, height: 3 }, shadowRadius: 8, elevation: 3, gap: 7 },
   recentTitle: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },

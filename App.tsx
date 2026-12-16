@@ -91,6 +91,7 @@ type ScheduleClassDetailRouteParams = {
   child: string
   location?: string
   coach?: string
+  afterAttendance?: boolean
 }
 
 type RootStackParamList = {
@@ -1097,7 +1098,9 @@ function CentreDetailScreen({
       <View style={styles.centreDetailFooter}>
         <View>
           <Text style={styles.centreDetailFooterPrice}>From ${centre.priceFrom} class</Text>
-          <Text style={styles.centreDetailFooterAvailability}>12 programs available</Text>
+          <Text style={styles.centreDetailFooterAvailability}>
+            {flowAppState.programs.filter((program) => programBelongsToCentre(program, centre)).length} programs available
+          </Text>
         </View>
         <Pressable
           style={styles.centreDetailProgramsButton}
@@ -1869,6 +1872,7 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
                 color: item.color,
                 child: item.child,
                 location: item.location,
+                afterAttendance: Boolean(item.enrollmentId) && item.dateKey < todayKey,
               })}
             >
               <View style={styles.scheduleCardTimeRow}>
@@ -1925,13 +1929,11 @@ function TransactionsScreen({ navigation }: { navigation: any }) {
             >
               <View style={styles.transactionTitleRow}>
                 <Text style={styles.transactionTitle} numberOfLines={1}>{title}</Text>
-                <Text style={styles.transactionCompleted}>{order.payment_status || (paid ? "Paid" : "Pending")}</Text>
+                <Text style={styles.transactionCompleted}>{paid ? "Completed" : (order.payment_status || "Pending")}</Text>
               </View>
-              <View style={styles.transactionCopy}>
-                <Text style={styles.transactionSchedule}>{formatScheduleDate(order.created_at) || "Date TBC"}</Text>
-                {order.payment_method ? <Text style={styles.transactionCentre}>{order.payment_method}</Text> : null}
-                <Text style={styles.transactionTotal}>${formatAmount(Number(order.total) || 0)} <Text style={styles.transactionTotalLabel}>total</Text></Text>
-              </View>
+              <Text style={styles.transactionSchedule}>{formatScheduleDate(order.created_at) || "Date TBC"}</Text>
+              {order.payment_method ? <Text style={styles.transactionCentre}>{order.payment_method}</Text> : null}
+              <Text style={styles.transactionTotal}>${formatAmount(Number(order.total) || 0)} <Text style={styles.transactionTotalLabel}>total</Text></Text>
             </Pressable>
           )
         })}
@@ -1962,35 +1964,31 @@ function TransactionDetailScreen({
         {!order ? (
           <Text style={styles.programListEmpty}>This transaction could not be found.</Text>
         ) : (
-          <View style={styles.transactionDetailCard}>
-            <Text style={styles.transactionDetailSectionTitle}>{order.package_name || order.order_id}</Text>
-            <View style={styles.transactionPaymentRow}>
-              <Text style={styles.transactionPaymentLabel}>Status</Text>
-              <Text style={styles.transactionPaymentValue}>{order.payment_status || "Pending"}</Text>
-            </View>
-            <View style={styles.transactionPaymentRow}>
-              <Text style={styles.transactionPaymentLabel}>Date</Text>
-              <Text style={styles.transactionPaymentValue}>{formatScheduleDate(order.created_at) || "TBC"}</Text>
-            </View>
-            {order.payment_method ? (
-              <View style={styles.transactionPaymentRow}>
-                <Text style={styles.transactionPaymentLabel}>Method</Text>
-                <Text style={styles.transactionPaymentValue}>{order.payment_method}</Text>
-              </View>
-            ) : null}
-            {order.token_count != null ? (
-              <View style={styles.transactionPaymentRow}>
-                <Text style={styles.transactionPaymentLabel}>Tokens</Text>
-                <Text style={styles.transactionPaymentValue}>{order.token_count}</Text>
-              </View>
-            ) : null}
-            <View style={styles.transactionPaymentDivider} />
-            <View style={styles.transactionPaymentRow}>
-              <Text style={styles.transactionPaymentTotal}>Total (HKD)</Text>
-              <Text style={styles.transactionPaymentTotal}>${formatAmount(Number(order.total) || 0)}</Text>
-            </View>
-            <Text style={styles.programListEmpty}>Lesson-by-lesson dates are not included on this order yet.</Text>
+          <>
+          <View style={styles.classDetailProgramCard}>
+            <Text style={styles.classDetailProgramTitle}>{order.package_name || order.order_id || "Order"}</Text>
+            <Text style={styles.classDetailLesson}>{formatScheduleDate(order.created_at) || "Date TBC"}</Text>
+            {order.payment_method ? <Text style={styles.classDetailPersonRole}>{order.payment_method}</Text> : null}
           </View>
+          <Text style={styles.classDetailSectionTitle}>Payment Breakdown</Text>
+          <View style={styles.reservationBreakdown}>
+            <View style={styles.reservationBreakdownRow}>
+              <Text style={styles.reservationBreakdownLabel}>Status</Text>
+              <Text style={styles.reservationBreakdownValue}>{order.payment_status || "Pending"}</Text>
+            </View>
+            {order.token_count != null ? (
+              <View style={styles.reservationBreakdownRow}>
+                <Text style={styles.reservationBreakdownLabel}>Tokens</Text>
+                <Text style={styles.reservationBreakdownValue}>{order.token_count}</Text>
+              </View>
+            ) : null}
+            <View style={styles.reservationTotalRow}>
+              <Text style={styles.reservationTotalLabel}>Total (HKD)</Text>
+              <Text style={styles.reservationTotalValue}>${formatAmount(Number(order.total) || 0)}</Text>
+            </View>
+          </View>
+          <Text style={styles.programListEmpty}>Lesson dates are not included on this order.</Text>
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -2024,143 +2022,72 @@ function CompletedClassDetailScreen({
   const [submitted,setSubmitted]=useState(false)
 
   return (
-    <SafeAreaView style={styles.profileScreen} edges={["top", "bottom"]}>
-      <ProfileFlowHeader navigation={navigation} title="Class Detail" />
-      <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          style={styles.page}
-          contentContainerStyle={styles.completedClassContent}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
-        >
+    <View style={styles.rateModalRoot}>
+      <Pressable accessibilityLabel="Close rating" style={styles.rateModalBackdrop} onPress={() => navigation.goBack()} />
+      <KeyboardAvoidingView style={styles.rateModalSheet} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <Pressable accessibilityLabel="Close" style={styles.programListBackButton} onPress={() => navigation.goBack()}>
+          <Feather name="x" size={16} color="#777777" />
+        </Pressable>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.rateModalContent}>
+          <Text style={styles.rateModalTitle}>How was your experience?</Text>
+          <Text style={styles.rateModalHint}>Please take a moment to rate the overall program.</Text>
           <View style={styles.classDetailProgramCard}>
             <View style={styles.scheduleCardTimeRow}>
               <View style={[styles.scheduleCardDot, { borderColor: "#0ABAB5" }]} />
-              <Text style={styles.classDetailTime}>{enrollment?`${formatScheduleRange(enrollment.class.start_time,enrollment.class.end_time)} · ${formatScheduleDate(enrollment.class.start_time)}`:""}</Text>
+              <Text style={styles.classDetailTime}>{enrollment ? formatScheduleRange(enrollment.class.start_time, enrollment.class.end_time) : "Time TBC"}</Text>
+              <View style={styles.figmaDot} />
+              <Text style={styles.classDetailTime}>{enrollment ? formatScheduleDate(enrollment.class.start_time) : "Date TBC"}</Text>
             </View>
             <View style={styles.classDetailProgramRow}>
               <Image source={{ uri: transaction.image }} style={styles.classDetailProgramImage} resizeMode="cover" />
               <View style={styles.classDetailProgramCopy}>
                 <Text style={styles.classDetailProgramTitle}>{transaction.title}</Text>
-                <Text style={styles.classDetailLesson}>{enrollment?.total_lessons?`${enrollment.total_lessons} lessons`:""}</Text>
+                <Text style={styles.classDetailLesson}>{enrollment?.total_lessons ? `${enrollment.total_lessons} lessons` : "Lesson TBC"}</Text>
                 <View style={styles.confirmedMetaRow}>
-                  <Feather name="globe" size={14} color="#777777" />
-                  <Text style={styles.confirmedMetaText}>Language TBC</Text>
-                </View>
-                <View style={styles.confirmedMetaRow}>
-                  <Feather name="map-pin" size={14} color="#777777" />
-                  <Text style={styles.confirmedMetaText}>Location TBC</Text>
+                  <Feather name="map-pin" size={16} color="#5E5E5E" />
+                  <Text style={styles.confirmedMetaText}>{enrollment?.class.location || "Location TBC"}</Text>
                 </View>
               </View>
             </View>
           </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <View style={styles.completedRatingSection}>
-            <Text style={styles.completedRatingTitle}>Rate this program</Text>
-            <Text style={styles.completedRatingHint}>Share your feedback to help us improve future lessons</Text>
-            <View style={styles.completedStarsRow}>
-              {[1, 2, 3, 4, 5].map((value) => (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${value} star rating`}
-                  accessibilityState={{ selected: rating === value }}
-                  hitSlop={6}
-                  onPress={() => setRating(value)}
-                >
-                  <MaterialCommunityIcons
-                    name={value <= rating ? "star" : "star-outline"}
-                    size={38}
-                    color="#222222"
-                  />
-                </Pressable>
-              ))}
-            </View>
-            <TextInput
-              style={styles.completedReviewInput}
-              placeholder="Review (optional)"
-              placeholderTextColor="#B7B7B7"
-              value={review}
-              onChangeText={setReview}
-              multiline
-              textAlignVertical="top"
-            />
-            <Pressable
-              accessibilityRole="button"
-              style={styles.completedRateButton}
-              disabled={submitting||submitted||!enrollment} onPress={async()=>{if(!enrollment)return;setSubmitting(true);try{await apiRequest("/student/reviews",{token,method:"POST",body:{enrollment_id:Number(enrollment.id),rating,body:review}});setSubmitted(true);Alert.alert("Thank you","Your review has been saved.")}catch(e){Alert.alert("Review",errorMessage(e))}finally{setSubmitting(false)}}}
-            >
-              <Text style={styles.completedRateButtonText}>{submitted?"Submitted":submitting?"Saving…":"Rate"}</Text>
-            </Pressable>
+          <View style={styles.completedStarsRow}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${value} star rating`} onPress={() => setRating(value)}>
+                <MaterialCommunityIcons name={value <= rating ? "star" : "star-outline"} size={35} color="#222222" />
+              </Pressable>
+            ))}
           </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <View style={styles.classDetailSection}>
-            <Text style={styles.classDetailSectionTitle}>Hosted by</Text>
-            <View style={styles.classDetailPersonRow}>
-              <Image source={{ uri: FIGMA_ASSETS.reservation.host }} style={styles.classDetailAvatar} resizeMode="cover" />
-              <Text style={styles.classDetailPersonNameFill}>{centre?.detailName || centre?.name || "Centre"}</Text>
-              {centre && centre.rating > 0 ? (
-                <View style={styles.confirmedRating}>
-                  <MaterialCommunityIcons name="star" size={16} color="#222222" />
-                  <Text style={styles.confirmedRatingText}>{centre.rating.toFixed(2)}</Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={styles.classDetailPersonRow}>
-              <Image source={{ uri: FIGMA_ASSETS.reservation.coach }} style={styles.classDetailAvatar} resizeMode="cover" />
-              <View style={styles.classDetailPersonCopy}>
-                <Text style={styles.classDetailPersonName}>Coach TBC</Text>
-                <Text style={styles.classDetailPersonRole}>Program Coach</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <View style={styles.classDetailSection}>
-            <Text style={styles.classDetailSectionTitle}>Booking for</Text>
-            <View style={styles.classDetailPersonRow}>
-              <Image source={{ uri: transaction.childImage }} style={styles.classDetailAvatar} resizeMode="cover" />
-              <Text style={styles.classDetailPersonNameFill}>{transaction.child}</Text>
-            </View>
-          </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <Text style={styles.classDetailFinePrint}>
-            <ZCareWord style={styles.reservationFineBrand} />{" "}helps protect your ClassZ booking by supporting class records, photos, coach feedback, and service-related issues under platform policy.{" "}
-            <Text style={styles.reservationLearnMore}>Learn More</Text>
-          </Text>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <Text style={styles.classDetailFinePrint}>
-            You agreed to our <Text style={styles.reservationLink}>Cancellation Policy</Text>,{" "}
-            <Text style={styles.reservationLink}>Refund Policy</Text> and{" "}
-            <Text style={styles.reservationLink}>Terms and Conditions</Text>. Confirmed bookings are non-refundable, including sickness or absence. Direct centre arrangements may not be covered by <ZCareWord /> or ClassZ Passport.
-          </Text>
-      </ScrollView>
-      </KeyboardAvoidingView>
-
-      <View style={styles.classDetailBottomNav}>
-        {(["Home", "Search", "Schedule", "Analytics"] as const).map((screen) => (
-          <Pressable key={screen} style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen })}>
-            <Image
-              source={NAV_ICONS[screen]}
-              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#3BC8C4" : "#7A7A7A" }]}
-            />
+          <TextInput
+            style={styles.completedReviewInput}
+            placeholder={"(optional)"}
+            placeholderTextColor="#B0B0B0"
+            value={review}
+            onChangeText={setReview}
+            multiline
+          />
+          <Pressable
+            accessibilityRole="button"
+            style={styles.classDetailVerificationButton}
+            disabled={submitting || submitted || !enrollment || rating < 1}
+            onPress={async () => {
+              if (!enrollment || rating < 1) return
+              setSubmitting(true)
+              try {
+                await apiRequest("/student/reviews", { token, method: "POST", body: { enrollment_id: Number(enrollment.id), rating, body: review } })
+                setSubmitted(true)
+                Alert.alert("Thank you", "Your review has been saved.")
+              } catch (e) {
+                Alert.alert("Review", errorMessage(e))
+              } finally {
+                setSubmitting(false)
+              }
+            }}
+          >
+            <Text style={styles.classDetailVerificationText}>{submitted ? "Submitted" : submitting ? "Saving…" : "Rate"}</Text>
           </Pressable>
-        ))}
-        <Pressable style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen: "Profile" })}>
-          <Image source={{ uri: FIGMA_ASSETS.reservation.coach }} style={styles.profileTabAvatar} resizeMode="cover" />
-        </Pressable>
-      </View>
-    </SafeAreaView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   )
 }
 
@@ -2173,9 +2100,11 @@ function ScheduleClassDetailScreen({
   route: { params: ScheduleClassDetailRouteParams }
   flowAppState: FlowAppState
 }) {
-  const { title, time, date, lesson, image, color, child, location, coach } = route.params
+  const { title, time, date, lesson, image, color, child, location, coach, afterAttendance } = route.params
   const centre = flowAppState.centres.find((item) => item.id === flowAppState.selectedCentreId) || null
   const bookingChild = flowAppState.students.find((item) => item.name === child) || selectedStudentOf(flowAppState)
+  const [rateScore, setRateScore] = useState(0)
+  const [rateNote, setRateNote] = useState("")
 
   return (
     <SafeAreaView style={styles.profileScreen} edges={["top", "bottom"]}>
@@ -2201,6 +2130,34 @@ function ScheduleClassDetailScreen({
           </View>
         </View>
 
+        {afterAttendance ? (
+          <View style={styles.classDetailVerification}>
+            <Text style={styles.classDetailVerificationHintStrong}>Rate this program</Text>
+            <Text style={styles.classDetailVerificationHint}>Share your feedback to help us improve future lessons</Text>
+            <View style={styles.completedStarsRow}>
+              {[1, 2, 3, 4, 5].map((value) => (
+                <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${value} star rating`} onPress={() => setRateScore(value)}>
+                  <MaterialCommunityIcons name={value <= rateScore ? "star" : "star-outline"} size={35} color="#222222" />
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              style={styles.completedReviewInput}
+              placeholder={"(optional)"}
+              placeholderTextColor="#B0B0B0"
+              value={rateNote}
+              onChangeText={setRateNote}
+              multiline
+            />
+            <Pressable
+              accessibilityRole="button"
+              style={styles.classDetailVerificationButton}
+              onPress={() => navigation.navigate("CompletedClassDetailApp", { transactionId: "", enrollmentId: route.params.enrollmentId })}
+            >
+              <Text style={styles.classDetailVerificationText}>Rate</Text>
+            </Pressable>
+          </View>
+        ) : (
         <View style={styles.classDetailVerification}>
           <Text style={styles.classDetailVerificationHint}>
             <Text style={styles.classDetailVerificationHintStrong}>Share this code or QR</Text>
@@ -2214,6 +2171,7 @@ function ScheduleClassDetailScreen({
             <Text style={styles.classDetailVerificationText}>Verification code</Text>
           </Pressable>
         </View>
+        )}
 
         <View style={styles.reservationDivider} />
 
@@ -2416,7 +2374,7 @@ function AttendanceConfirmedScreen({
 
         <View style={styles.confirmedDivider} />
 
-        <Text style={styles.attendanceTitle}>Attendance has been confirmed{"\n"}successfully!</Text>
+        <Text style={styles.attendanceTitle}>Attendance has been confirmed successfully!</Text>
 
         <View style={styles.verificationProgramCard}>
           <View style={styles.scheduleCardTimeRow}>
@@ -2715,7 +2673,9 @@ function AnalyticsDashboardScreen({
             </View>
             <Image source={art.hero} style={styles.dashboardPictureHero} resizeMode="contain" />
           </View>
-          <Text style={styles.dashboardPictureText}>{summary}</Text>
+          <Text style={styles.dashboardPictureText}>
+            {lessons.length > 0 ? summary : "Nothing has been published for this child yet."}
+          </Text>
           {lessons.length === 0 ? (
             <Text style={styles.dashboardPictureUnlock}>More detail appears when your centre publishes learning records.</Text>
           ) : null}
@@ -4418,7 +4378,7 @@ function SelectChildScreen({
                       {child.level}
                     </Text>
                   </View>
-                  <Text style={styles.childCardYearValue}>{child.years}</Text>
+                  <Text style={styles.childCardYearValue}>{child.years > 0 ? child.years : "—"}</Text>
                   <Text style={styles.childCardYearLabel}>Years on ClassZ</Text>
                   <View style={styles.childCardDivider} />
                   <View style={styles.childSchoolRow}>
@@ -6599,7 +6559,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 16, color: "#222222", paddingVertical: 0 },
   centreDetailScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   centreDetailScrollContent: { paddingBottom: 18 },
-  centreDetailHeroWrap: { width: "100%", height: 230, position: "relative", backgroundColor: "#E5E7EB" },
+  centreDetailHeroWrap: { width: "100%", height: 325, position: "relative", backgroundColor: "#E5E7EB" },
   centreDetailHero: { width: "100%", height: "100%" },
   centreDetailRoundButton: {
     width: 36,
@@ -6616,25 +6576,37 @@ const styles = StyleSheet.create({
   },
   centreDetailBackButton: { position: "absolute", top: 14, left: 14 },
   centreDetailHeroActions: { position: "absolute", top: 14, right: 14, flexDirection: "row", gap: 8 },
-  centreDetailContent: { paddingHorizontal: 18, paddingTop: 16, gap: 10 },
+  centreDetailContent: {
+    marginTop: -37,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
+    gap: 16,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000000",
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: -6 },
+    shadowRadius: 8,
+    elevation: 8,
+  },
   centreDetailTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   centreDetailLogoWrap: { width: 36, height: 36, borderRadius: 18, overflow: "hidden", backgroundColor: "#F4AE00" },
   centreDetailLogo: { width: "100%", height: "100%" },
-  centreDetailTitle: { flex: 1, fontSize: FONT.heading, lineHeight: 24, fontWeight: "700", color: "#222222" },
-  centreDetailRatingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  centreDetailRating: { fontSize: FONT.secondary, fontWeight: "600", color: "#222222" },
-  centreDetailReviewSeparator: { fontSize: FONT.secondary, color: "#343434" },
-  centreDetailReviewLink: { fontSize: FONT.secondary, color: "#343434", textDecorationLine: "underline" },
-  centreDetailAddressRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  centreDetailAddress: { flex: 1, fontSize: FONT.caption, lineHeight: 17, color: "#4B5563" },
-  centreDetailDescription: { fontSize: FONT.secondary, lineHeight: 19, color: "#5E6775", marginTop: 10 },
-  centreDetailDivider: { height: 1, backgroundColor: "#E9E9E9", marginVertical: 4 },
-  centreDetailSectionTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  centreDetailMembersRow: { flexDirection: "row", gap: 12 },
-  centreDetailMember: { flex: 1, gap: 4 },
-  centreDetailMemberImage: { width: "100%", height: 138, borderRadius: 8, backgroundColor: "#E5E7EB" },
-  centreDetailMemberName: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
-  centreDetailMemberRole: { fontSize: FONT.caption, color: "#6B6B6B" },
+  centreDetailTitle: { flex: 1, fontSize: 22, lineHeight: 26, fontWeight: "600", color: "#000000" },
+  centreDetailRatingRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 17 },
+  centreDetailRating: { fontSize: 14, fontWeight: "400", color: "#222222" },
+  centreDetailReviewSeparator: { fontSize: 14, color: "#222222" },
+  centreDetailReviewLink: { fontSize: 14, fontWeight: "400", color: "#222222", textDecorationLine: "underline" },
+  centreDetailAddressRow: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 17 },
+  centreDetailAddress: { flex: 1, fontSize: 10, fontWeight: "600", color: "#222222" },
+  centreDetailDescription: { fontSize: 12, lineHeight: 16, color: "#5E5E5E" },
+  centreDetailDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E6E6E6", marginHorizontal: 8 },
+  centreDetailSectionTitle: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  centreDetailMembersRow: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  centreDetailMember: { width: 168, gap: 8 },
+  centreDetailMemberImage: { width: 168, height: 159, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  centreDetailMemberName: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  centreDetailMemberRole: { fontSize: 14, fontWeight: "400", color: "#5E5E5E" },
   programListScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   programListHeader: {
     height: 64,
@@ -7080,7 +7052,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#2A2A2A",
   },
-  completedRateButtonText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
+  rateModalRoot: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(34,34,34,0.5)" },
+  rateModalBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  rateModalSheet: { maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 12 },
+  rateModalContent: { gap: 16, paddingBottom: 12 },
+  rateModalTitle: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  rateModalHint: { fontSize: 12, color: "#222222" },
   classDetailContent: {
     width: "100%",
     maxWidth: 520,
@@ -7194,10 +7171,10 @@ const styles = StyleSheet.create({
     paddingBottom: 52,
     gap: 16,
   },
-  attendanceTitle: { fontSize: FONT.heading, lineHeight: 25, fontWeight: "700", color: "#111111" },
-  attendanceProgramImage: { width: 92, height: 92, borderRadius: 9, backgroundColor: "#E5E7EB" },
-  attendanceFooter: { gap: 10, marginTop: 48 },
-  attendanceFeedback: { fontSize: FONT.caption, color: "#777777", textAlign: "center" },
+  attendanceTitle: { fontSize: 22, lineHeight: 28, fontWeight: "600", color: "#000000", textAlign: "center" },
+  attendanceFeedback: { fontSize: 12, lineHeight: 16, color: "#5E5E5E", textAlign: "center" },
+  attendanceProgramImage: { width: 93, minHeight: 96, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  attendanceFooter: { gap: 10, marginTop: 8 },
   profileScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   profileContent: {
     width: "100%",
@@ -7750,30 +7727,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   confirmedTimetableButtonText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
-  childSelectContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36, gap: 16 },
+  childSelectContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 36, gap: 20 },
   childCard: {
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-    paddingHorizontal: 16,
-    paddingTop: 18,
-    paddingBottom: 16,
+    borderRadius: 12,
+    padding: 16,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  childCardSelected: { borderColor: "#7EDCD8" },
-  childCardRow: { flexDirection: "row", alignItems: "stretch", gap: 16 },
-  childCardIdentity: { width: 128, alignItems: "center", justifyContent: "space-between" },
-  childCardAvatar: { width: 96, height: 96, borderRadius: 48, overflow: "hidden", backgroundColor: "#E5E7EB" },
+  childCardSelected: { borderWidth: 1, borderColor: "#0ABAB5" },
+  childCardRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  childCardIdentity: { width: 116, alignItems: "center", gap: 8 },
+  childCardAvatar: { width: 100, height: 100, borderRadius: 50, overflow: "hidden", backgroundColor: "#E5E7EB" },
   childCardAvatarImage: { width: "100%", height: "100%" },
-  childCardName: { marginTop: 12, fontSize: FONT.heading, lineHeight: 24, fontWeight: "700", color: "#111111", textAlign: "center" },
-  childCardStats: { flex: 1, gap: 6 },
-  childCardYearValue: { fontSize: FONT.title, fontWeight: "700", color: "#222222", lineHeight: 26 },
-  childCardYearLabel: { fontSize: FONT.body, fontWeight: "600", color: "#333333" },
+  childCardName: { fontSize: 16, fontWeight: "600", color: "#000000", textAlign: "center" },
+  childCardStats: { flex: 1, gap: 8 },
+  childCardYearValue: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  childCardYearLabel: { fontSize: 10, fontWeight: "600", color: "#222222" },
   childCardDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E4E4E4", marginVertical: 4 },
   childLevelBadge: { alignSelf: "flex-start", borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: "#D7F4F3", opacity: 0.8 },
   childLevelBeginner: { backgroundColor: "#D7F4F3" },
