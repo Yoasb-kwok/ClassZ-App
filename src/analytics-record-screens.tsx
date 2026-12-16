@@ -1,11 +1,15 @@
 import { useState } from "react"
 import Feather from "@expo/vector-icons/Feather"
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, type ImageStyle, type StyleProp } from "react-native"
+import Svg, { Polyline } from "react-native-svg"
 import { SafeAreaView } from "react-native-safe-area-context"
 import { useAccountData, type PassportLesson, type PassportMedia, type PassportRecord } from "./account-data"
 import { assetUrl } from "./api"
 import { FONT } from "./typography"
 
+const PROGRESS_ART = require("../assets/figma/analytics/activity-stronger.png")
+const HELP_ART = require("../assets/figma/analytics/activity-help.png")
+const EMPTY_PUBLISHED = "Nothing has been published yet."
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -83,6 +87,68 @@ function Meta({ icon, children }: { icon: keyof typeof Feather.glyphMap; childre
   )
 }
 
+function numericProgress(value?: string) {
+  if (!value) return null
+  const score = Number(value)
+  if (!Number.isInteger(score) || score < 1 || score > 4) return null
+  return score
+}
+
+function progressSeries(records: PassportRecord[]) {
+  const ordered = [...records].sort((a, b) => (parsedDate(a.created_at)?.getTime() || 0) - (parsedDate(b.created_at)?.getTime() || 0))
+  const scores = ordered.map((record) => numericProgress(record.progress_level))
+  if (scores.length < 2 || scores.some((score) => score == null)) return []
+  return scores.slice(0, 6) as number[]
+}
+
+function ProgressChart({ scores }: { scores: number[] }) {
+  const plotWidth = 250
+  const plotHeight = 156
+  const points = scores.map((score, index) => {
+    const x = scores.length === 1 ? plotWidth / 2 : (index / (scores.length - 1)) * plotWidth
+    const y = plotHeight - ((score - 1) / 3) * plotHeight
+    return `${x},${y}`
+  }).join(" ")
+  return (
+    <View style={styles.progressChart}>
+      <View style={styles.progressPlotRow}>
+        <Text style={styles.progressSideLabel}>Progress</Text>
+        <View style={styles.progressGrid}>
+          {["4", "3", "2", "1"].map((label) => (
+            <View key={label} style={styles.progressGridRow}>
+              <Text style={styles.progressYLabel}>{label}</Text>
+              <View style={styles.progressGridLine} />
+            </View>
+          ))}
+          <View style={styles.progressPlotBox}>
+            {points ? (
+              <Svg width={plotWidth} height={plotHeight}>
+                <Polyline points={points} fill="none" stroke="#0ABAB5" strokeWidth={2} />
+              </Svg>
+            ) : null}
+          </View>
+        </View>
+      </View>
+      <View style={styles.progressXRow}>
+        {["0", "1", "2", "3", "4", "5"].map((label) => (
+          <Text key={label} style={styles.progressXLabel}>{label}</Text>
+        ))}
+      </View>
+      <Text style={styles.progressXCaption}>Lesson</Text>
+    </View>
+  )
+}
+
+function InsightCopy({ title, body }: { title?: string; body?: string }) {
+  const text = body?.trim()
+  return (
+    <View style={styles.insightCopy}>
+      {title ? <Text style={styles.insightSubtitle}>{title}</Text> : null}
+      <Text style={styles.insightBody}>{text || EMPTY_PUBLISHED}</Text>
+    </View>
+  )
+}
+
 function PhotoSlot({ uri, style }: { uri?: string | null; style: StyleProp<ImageStyle> }) {
   if (uri) return <Image source={{ uri }} style={style} resizeMode="cover" />
   return <View style={style} />
@@ -153,13 +219,16 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
   const centre = lesson?.center_name || lesson?.location
   const count = lesson?.record_count ?? (records.length || undefined)
   const host = lesson?.center_name || lesson?.instructor
+  const difference = (learning?.differences || []).find((item) => item.program === title || item.program === lesson?.title)
+  const strengths = (difference?.repeated_strength || []).map((item) => item.trim()).filter(Boolean)
+  const supports = (difference?.repeated_support || []).map((item) => item.trim()).filter(Boolean)
+  const latest = [...records].sort((a, b) => (parsedDate(b.created_at)?.getTime() || 0) - (parsedDate(a.created_at)?.getTime() || 0))[0]
+  const scores = progressSeries(records)
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <RecordHeader navigation={navigation} title="Program Record" />
       <ScrollView contentContainerStyle={styles.programContent} showsVerticalScrollIndicator={false}>
-        {!lesson ? <Text style={styles.noteBody}>No records yet.</Text> : (
-          <>
-            <PhotoSlot uri={lessonImage(lesson)} style={styles.programBanner} />
+            <PhotoSlot uri={lesson ? lessonImage(lesson) : null} style={styles.programBanner} />
             <View style={styles.programIntro}>
               <Text style={styles.programTitle}>{title}</Text>
               <View style={styles.programMeta}>
@@ -180,7 +249,33 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
                 </View>
               </View>
             ) : null}
-            {records.length === 0 ? <Text style={styles.noteBody}>No published coach notes yet.</Text> : (
+            <ProgressChart scores={scores} />
+            <View style={styles.insightStack}>
+              <View style={styles.insightCard}>
+                <View style={styles.insightHeader}>
+                  <Text style={styles.insightTitle}>Current Progress</Text>
+                  <Image source={PROGRESS_ART} style={styles.insightArt} resizeMode="contain" />
+                </View>
+                <InsightCopy body={latest?.additional_comment} />
+                <View style={styles.insightDivider} />
+                <Text style={styles.insightTitle}>Repeated Strength</Text>
+                <InsightCopy body={strengths.join("\n")} />
+                <View style={styles.insightDivider} />
+                <Text style={styles.insightTitle}>Repeated Support Need</Text>
+                <InsightCopy body={supports.join("\n")} />
+              </View>
+              <View style={styles.insightCard}>
+                <View style={styles.insightHeader}>
+                  <Text style={styles.insightTitle}>What Seems to Help</Text>
+                  <Image source={HELP_ART} style={styles.insightArt} resizeMode="contain" />
+                </View>
+                <InsightCopy />
+                <View style={styles.insightDivider} />
+                <Text style={styles.insightTitle}>Current Focus</Text>
+                <InsightCopy title={latest?.class_focus} body={latest?.student_work_on} />
+              </View>
+            </View>
+            {!lesson ? <Text style={styles.noteBody}>No records yet.</Text> : records.length === 0 ? <Text style={styles.noteBody}>No published coach notes yet.</Text> : (
               <View style={styles.recentBlock}>
                 <Text style={styles.hostHeading}>Recent Records</Text>
                 {records.map((record) => {
@@ -207,8 +302,6 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
                 })}
               </View>
             )}
-          </>
-        )}
       </ScrollView>
     </SafeAreaView>
   )
@@ -371,6 +464,26 @@ const styles = StyleSheet.create({
   bannerCentre: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
   bannerCentreMark: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#F3F4F6" },
   bannerCentreName: { flexShrink: 1, fontSize: 10, fontWeight: "600", color: "#222222" },
+  progressChart: { marginHorizontal: -16, minHeight: 279, paddingTop: 16, paddingBottom: 32, paddingHorizontal: 24, backgroundColor: "#FFFFFF", gap: 4 },
+  progressPlotRow: { minHeight: 188, flexDirection: "row", alignItems: "center" },
+  progressSideLabel: { width: 70, marginLeft: -26, marginRight: -26, fontSize: 12, color: "#2D2D2D", letterSpacing: 0.5, textAlign: "center", transform: [{ rotate: "-90deg" }] },
+  progressGrid: { flex: 1, minHeight: 188, justifyContent: "space-between", position: "relative" },
+  progressGridRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  progressYLabel: { width: 39, fontSize: 12, color: "#72777B", textAlign: "right" },
+  progressGridLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: "#E7EAEE" },
+  progressPlotBox: { position: "absolute", left: 47, right: 0, top: 8, bottom: 8, borderWidth: 1, borderColor: "#E7EAEE" },
+  progressXRow: { marginLeft: 61, flexDirection: "row" },
+  progressXLabel: { flex: 1, fontSize: 12, color: "#72777B", textAlign: "center" },
+  progressXCaption: { alignSelf: "center", fontSize: 12, color: "#2D2D2D", letterSpacing: 0.5 },
+  insightStack: { width: "100%", gap: 20 },
+  insightCard: { width: "100%", padding: 16, borderRadius: 12, backgroundColor: "#FFFFFF", gap: 20, shadowColor: "#000000", shadowOpacity: 0.12, shadowOffset: { width: 0, height: 6 }, shadowRadius: 8, elevation: 4 },
+  insightHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16 },
+  insightTitle: { fontSize: 16, fontWeight: "500", color: "#222222" },
+  insightArt: { width: 80, height: 80 },
+  insightCopy: { gap: 4 },
+  insightSubtitle: { fontSize: 12, fontWeight: "500", color: "#222222" },
+  insightBody: { fontSize: 10, lineHeight: 16, color: "#222222" },
+  insightDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E2E2E2" },
   previewOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.9)", justifyContent: "center", padding: 12 },
   previewClose: { position: "absolute", top: 45, right: 20, zIndex: 1, width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   fullSample: { width: "100%", height: "80%" },
