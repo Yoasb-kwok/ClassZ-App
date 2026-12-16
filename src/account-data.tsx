@@ -73,6 +73,8 @@ export type PassportLesson = {
   center_name?: string
   latest_at?: string
   record_count?: number
+  photo_url?: string | null
+  image?: string | null
 }
 
 export type PassportMedia = {
