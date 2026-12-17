@@ -154,6 +154,25 @@ function PhotoSlot({ uri, style }: { uri?: string | null; style: StyleProp<Image
   return <View style={style} />
 }
 
+function patternText(...values: Array<string | null | undefined>) {
+  return values.map((value) => value?.trim() || "").find(Boolean) || ""
+}
+
+function patternColor(label: string) {
+  const key = label.toLowerCase()
+  if (key === "consistent pattern") return "#FBF0D8"
+  if (key === "emerging pattern") return "#F3C5C1"
+  return "#D7F4F3"
+}
+
+function PatternBadge({ label }: { label: string }) {
+  return (
+    <View style={[styles.patternBadgeSlot, label ? { backgroundColor: patternColor(label) } : null]}>
+      {label ? <Text style={styles.patternBadgeText} numberOfLines={1}>{label}</Text> : null}
+    </View>
+  )
+}
+
 function RowMeta({ icon, children, color = "#222222" }: { icon: keyof typeof Feather.glyphMap; children: React.ReactNode; color?: string }) {
   return (
     <View style={styles.metaRow}>
@@ -177,6 +196,7 @@ function RecordList({ navigation, title, lessons }: { navigation: any; title: st
             {group.lessons.map((record) => {
               const count = record.record_count ?? record.records?.length
               const centre = record.center_name || record.location
+              const pattern = patternText(record.pattern, record.records?.map((item) => item.pattern).find(Boolean))
               return (
                 <Pressable
                   key={record.id}
@@ -188,7 +208,10 @@ function RecordList({ navigation, title, lessons }: { navigation: any; title: st
                   <PhotoSlot uri={lessonImage(record)} style={styles.recordListImage} />
                   <View style={styles.recordListCopy}>
                     <Text style={styles.recordListTitle} numberOfLines={2}>{record.title}</Text>
-                    {count ? <RowMeta icon="folder">{`${count} Record${count === 1 ? "" : "s"}`}</RowMeta> : null}
+                    <View style={styles.recordListMetaLine}>
+                      {count ? <RowMeta icon="folder">{`${count} Record${count === 1 ? "" : "s"}`}</RowMeta> : <View style={styles.metaRow} />}
+                      <PatternBadge label={pattern} />
+                    </View>
                     {centre ? <RowMeta icon="map-pin">{centre}</RowMeta> : null}
                   </View>
                 </Pressable>
@@ -224,6 +247,8 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
   const supports = (difference?.repeated_support || []).map((item) => item.trim()).filter(Boolean)
   const latest = [...records].sort((a, b) => (parsedDate(b.created_at)?.getTime() || 0) - (parsedDate(a.created_at)?.getTime() || 0))[0]
   const scores = progressSeries(records)
+  const pattern = patternText(lesson?.pattern, records.map((item) => item.pattern).find(Boolean))
+  const helpText = (learning?.help || []).map((item) => item.trim()).filter(Boolean).join("\n")
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <RecordHeader navigation={navigation} title="Program Record" />
@@ -232,11 +257,10 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
             <View style={styles.programIntro}>
               <Text style={styles.programTitle}>{title}</Text>
               <View style={styles.programMeta}>
-                {count ? (
-                  <View style={styles.recordListMetaLine}>
-                    <RowMeta icon="folder" color="#5E5E5E">{`${count} Record${count === 1 ? "" : "s"}`}</RowMeta>
-                  </View>
-                ) : null}
+                <View style={styles.recordListMetaLine}>
+                  {count ? <RowMeta icon="folder" color="#5E5E5E">{`${count} Record${count === 1 ? "" : "s"}`}</RowMeta> : <View style={styles.metaRow} />}
+                  <PatternBadge label={pattern} />
+                </View>
                 {centre ? <RowMeta icon="map-pin" color="#5E5E5E">{centre}</RowMeta> : null}
               </View>
             </View>
@@ -269,7 +293,7 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
                   <Text style={styles.insightTitle}>What Seems to Help</Text>
                   <Image source={HELP_ART} style={styles.insightArt} resizeMode="contain" />
                 </View>
-                <InsightCopy />
+                <InsightCopy body={helpText} />
                 <View style={styles.insightDivider} />
                 <Text style={styles.insightTitle}>Current Focus</Text>
                 <InsightCopy title={latest?.class_focus} body={latest?.student_work_on} />
@@ -308,31 +332,84 @@ export function ProgramRecordScreen({ navigation, route }: { navigation: any; ro
 }
 
 export function ClassRecordScreen({ navigation, route }: { navigation: any; route: { params: { programTitle: string; lesson: string } } }) {
-  const {learning}=useAccountData()
-  const record=(learning?.lessons||[]).flatMap(l=>l.records||[]).find(r=>String(r.id)===route.params.lesson)
-  const fields: [string, string | undefined][] = record ? [
-    ["Today’s Focus", record.class_focus],
-    ["What We Observed", record.observed?.join("\n")],
-    ["Strongest areas", record.strongest_areas?.join("\n")],
-    ["Needs more attention", record.attention_areas?.join("\n")],
-    ["What to work on", record.student_work_on],
-    ["Progress", record.progress_level],
-    ["Coach comment", record.additional_comment],
-  ] : []
+  const { learning } = useAccountData()
+  const lesson = (learning?.lessons || []).find((item) => (item.records || []).some((record) => String(record.id) === route.params.lesson))
+  const record = (lesson?.records || []).find((item) => String(item.id) === route.params.lesson)
+  const observed = record?.observed?.filter(Boolean).join("\n") || ""
+  const support = record?.attention_areas?.filter(Boolean).join("\n") || ""
+  const progressLabel = record?.progress_level && !/^[1-4]$/.test(record.progress_level.trim()) ? record.progress_level.trim() : ""
+  const when = formatWeekdayDate(record?.created_at)
+  const centre = lesson?.center_name || lesson?.location || ""
+  const photo = assetUrl(record?.photo_url)
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <RecordHeader navigation={navigation} title="Class Record" />
-      <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.heroTitle}>{route.params.programTitle}</Text>
-        <Meta icon="calendar">{formatRecordDate(record?.created_at)}</Meta>
-        {fields.filter(([, value]) => value).map(([label, value]) => (
-          <View key={label} style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{label}</Text>
-            <Text style={styles.noteBody}>{value}</Text>
-          </View>
-        ))}
-        {record?.photo_url&&<Image accessibilityLabel="Learning record photo" source={{uri:assetUrl(record.photo_url)!}} style={{width:"100%",height:240,borderRadius:12}} resizeMode="contain"/>}
-        {!record&&<Text style={styles.noteBody}>This record is no longer available. Refresh your learning records.</Text>}
+      <ScrollView contentContainerStyle={styles.programContent} showsVerticalScrollIndicator={false}>
+        {!record ? <Text style={styles.noteBody}>This record is no longer available. Refresh your learning records.</Text> : (
+          <>
+            <PhotoSlot uri={null} style={styles.programBanner} />
+            <View style={styles.programIntro}>
+              <Text style={styles.programTitle}>{route.params.programTitle}</Text>
+              <View style={styles.programMeta}>
+                {when ? <RowMeta icon="clipboard" color="#5E5E5E">{when}</RowMeta> : null}
+                {centre ? <RowMeta icon="map-pin" color="#5E5E5E">{centre}</RowMeta> : null}
+              </View>
+            </View>
+            {(centre || lesson?.instructor) ? (
+              <View style={styles.hostBlock}>
+                <Text style={styles.hostHeading}>Feedback by</Text>
+                {centre ? (
+                  <View style={styles.hostRow}>
+                    <View style={styles.hostAvatar} />
+                    <Text style={styles.hostName}>{centre}</Text>
+                  </View>
+                ) : null}
+                {lesson?.instructor ? (
+                  <View style={styles.hostRow}>
+                    <View style={styles.hostAvatar} />
+                    <View>
+                      <Text style={styles.hostName}>{lesson.instructor}</Text>
+                      <Text style={styles.coachRole}>Program Coach</Text>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+            <View style={styles.insightCard}>
+              <View style={styles.insightHeader}>
+                <Text style={styles.insightTitle}>Today’s Focus</Text>
+                {progressLabel ? <PatternBadge label={progressLabel} /> : <View style={styles.patternBadgeSlot} />}
+              </View>
+              {record.class_focus ? <Text style={styles.insightBody}>{record.class_focus}</Text> : null}
+            </View>
+            <View style={styles.insightCard}>
+              <View style={styles.insightHeader}>
+                <Text style={styles.insightTitle}>What We Observed</Text>
+                <Image source={require("../assets/figma/analytics/activity-differences.png")} style={styles.insightArt} resizeMode="contain" />
+              </View>
+              {observed ? <Text style={styles.insightBody}>{observed}</Text> : null}
+              <View style={styles.insightDivider} />
+              <Text style={styles.insightTitle}>Support Need Today</Text>
+              {support ? <Text style={styles.insightBody}>{support}</Text> : null}
+              <View style={styles.insightDivider} />
+              <Text style={styles.insightTitle}>What Helped</Text>
+              <View style={styles.insightDivider} />
+              <Text style={styles.insightTitle}>Next Step</Text>
+              {record.student_work_on ? <Text style={styles.insightBody}>{record.student_work_on}</Text> : null}
+            </View>
+            <View style={styles.insightCard}>
+              <View style={styles.insightHeader}>
+                <Text style={styles.insightTitle}>Coach’s Note</Text>
+                <Image source={PROGRESS_ART} style={styles.insightArt} resizeMode="contain" />
+              </View>
+              {record.additional_comment ? <Text style={styles.insightBody}>{record.additional_comment}</Text> : null}
+            </View>
+            <View style={styles.recentBlock}>
+              <Text style={styles.hostHeading}>Work Sample</Text>
+              <PhotoSlot uri={photo} style={styles.programBanner} />
+            </View>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   )
@@ -405,6 +482,8 @@ const styles = StyleSheet.create({
   programTitle: { fontSize: 22, fontWeight: "600", color: "#000000", textAlign: "center" },
   recordListMetaLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 },
   patternBadge: { paddingHorizontal: 5, paddingVertical: 3, borderRadius: 2, fontSize: FONT.micro, color: "#555555", overflow: "hidden" },
+  patternBadgeSlot: { height: 25, minWidth: 25, borderRadius: 4, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" },
+  patternBadgeText: { fontSize: 10, fontWeight: "600", color: "#222222" },
   warmBadge: { backgroundColor: "#FFF7DF" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 0 },
   metaText: { fontSize: FONT.caption, color: "#5E5E5E", flexShrink: 1 },
@@ -419,6 +498,7 @@ const styles = StyleSheet.create({
   hostAvatarSmall: { width: 42, height: 42, borderRadius: 21 },
   hostCopy: { flex: 1, minWidth: 0 },
   hostName: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
+  coachRole: { fontSize: 14, fontWeight: "400", color: "#5E5E5E" },
   hostRole: { marginTop: 3, fontSize: FONT.caption, color: "#777777" },
   hostRating: { flexDirection: "row", alignItems: "center", gap: 4 },
   hostRatingText: { fontSize: FONT.caption, color: "#222222" },

@@ -61,7 +61,7 @@ export type PassportCompanion = {
   status?: string
 }
 
-export type PassportRecord = { id: number; class_focus?: string; progress_level?: string; observed?: string[]; strongest_areas?: string[]; attention_areas?: string[]; student_work_on?: string; learning_traits?: string[]; additional_comment?: string; created_at?: string; photo_url?: string }
+export type PassportRecord = { id: number; class_focus?: string; progress_level?: string; observed?: string[]; strongest_areas?: string[]; attention_areas?: string[]; student_work_on?: string; learning_traits?: string[]; additional_comment?: string; created_at?: string; photo_url?: string; pattern?: string | null }
 
 export type PassportLesson = {
   records?: PassportRecord[]
@@ -75,6 +75,7 @@ export type PassportLesson = {
   record_count?: number
   photo_url?: string | null
   image?: string | null
+  pattern?: string | null
 }
 
 export type PassportMedia = {
@@ -117,6 +118,20 @@ export type ApiOrder = {
   payment_method: string | null
   token_count: number | null
   created_at: string
+  image_url?: string | null
+  photo_url?: string | null
+  lesson_count?: number | null
+  total_lessons?: number | null
+  date_range?: string | null
+  starts_on?: string | null
+  ends_on?: string | null
+  child_name?: string | null
+  student_name?: string | null
+  child_photo_url?: string | null
+  center_name?: string | null
+  centre?: string | null
+  host_name?: string | null
+  lesson_dates?: string[] | null
 }
 
 export type ApiEnrollment = {

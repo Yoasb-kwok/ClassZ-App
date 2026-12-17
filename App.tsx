@@ -1559,6 +1559,14 @@ function formatScheduleDate(raw?: string | null) {
   return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" })
 }
 
+function orderDateRange(order: { date_range?: string | null; starts_on?: string | null; ends_on?: string | null }) {
+  if (order.date_range?.trim()) return order.date_range.trim()
+  const start = formatScheduleDate(order.starts_on)
+  const end = formatScheduleDate(order.ends_on)
+  if (start && end) return `${start} - ${end}`
+  return start || end
+}
+
 function dateKey(raw?: string | Date | null) {
   const d = raw instanceof Date ? raw : raw ? new Date(raw) : null
   if (!d || Number.isNaN(d.getTime())) return ""
@@ -1955,6 +1963,12 @@ function TransactionsScreen({ navigation }: { navigation: any }) {
         {orders.map((order) => {
           const title = order.package_name || order.order_id || `Order ${order.id}`
           const paid = /paid|success|complete/i.test(order.payment_status || "")
+          const lessons = order.lesson_count ?? order.total_lessons
+          const range = orderDateRange(order)
+          const childName = order.child_name || order.student_name || ""
+          const childPhoto = assetUrl(order.child_photo_url)
+          const centre = order.center_name || order.centre || ""
+          const image = assetUrl(order.image_url || order.photo_url)
           return (
             <Pressable
               key={String(order.id)}
@@ -1965,11 +1979,31 @@ function TransactionsScreen({ navigation }: { navigation: any }) {
             >
               <View style={styles.transactionTitleRow}>
                 <Text style={styles.transactionTitle} numberOfLines={1}>{title}</Text>
-                <Text style={styles.transactionCompleted}>{paid ? "Completed" : (order.payment_status || "Pending")}</Text>
+                {paid ? <Text style={styles.transactionCompleted}>Completed</Text> : order.payment_status ? <Text style={styles.transactionCompleted}>{order.payment_status}</Text> : null}
               </View>
-              <Text style={styles.transactionSchedule}>{formatScheduleDate(order.created_at) || "Date TBC"}</Text>
-              {order.payment_method ? <Text style={styles.transactionCentre}>{order.payment_method}</Text> : null}
-              <Text style={styles.transactionTotal}>${formatAmount(Number(order.total) || 0)} <Text style={styles.transactionTotalLabel}>total</Text></Text>
+              <View style={styles.transactionMainRow}>
+                {image ? <Image source={{ uri: image }} style={styles.transactionImage} resizeMode="cover" /> : <View style={styles.transactionImage} />}
+                <View style={styles.transactionCopy}>
+                  {lessons || range ? (
+                    <Text style={styles.transactionSchedule}>
+                      {lessons ? `${lessons} lesson${lessons === 1 ? "" : "s"}` : ""}
+                      {lessons && range ? " · " : ""}
+                      {range}
+                    </Text>
+                  ) : null}
+                  <View style={styles.transactionChildRow}>
+                    {childPhoto ? <Image source={{ uri: childPhoto }} style={styles.transactionChildImage} resizeMode="cover" /> : <View style={styles.transactionChildImage} />}
+                    {childName ? <Text style={styles.transactionChildName}>{childName}</Text> : null}
+                  </View>
+                  {centre ? (
+                    <View style={styles.transactionCentreRow}>
+                      <Feather name="map-pin" size={16} color="#5E5E5E" />
+                      <Text style={styles.transactionCentre}>{centre}</Text>
+                    </View>
+                  ) : null}
+                  <Text style={styles.transactionTotal}>${formatAmount(Number(order.total) || 0)} total</Text>
+                </View>
+              </View>
             </Pressable>
           )
         })}
@@ -2002,9 +2036,31 @@ function TransactionDetailScreen({
         ) : (
           <>
           <View style={styles.classDetailProgramCard}>
-            <Text style={styles.classDetailProgramTitle}>{order.package_name || order.order_id || "Order"}</Text>
-            <Text style={styles.classDetailLesson}>{formatScheduleDate(order.created_at) || "Date TBC"}</Text>
-            {order.payment_method ? <Text style={styles.classDetailPersonRole}>{order.payment_method}</Text> : null}
+            <View style={styles.classDetailProgramRow}>
+              {assetUrl(order.image_url || order.photo_url) ? (
+                <Image source={{ uri: assetUrl(order.image_url || order.photo_url) || "" }} style={styles.classDetailProgramImage} resizeMode="cover" />
+              ) : (
+                <View style={styles.classDetailProgramImage} />
+              )}
+              <View style={styles.classDetailProgramCopy}>
+                <Text style={styles.classDetailProgramTitle}>{order.package_name || order.order_id || "Order"}</Text>
+                {(order.lesson_count ?? order.total_lessons) ? <Text style={styles.classDetailLesson}>{`${order.lesson_count ?? order.total_lessons} lessons`}</Text> : null}
+              </View>
+            </View>
+          </View>
+          <Text style={styles.classDetailSectionTitle}>Hosted by</Text>
+          <View style={styles.classDetailPersonRow}>
+            <View style={styles.classDetailAvatar} />
+            {(order.host_name || order.center_name || order.centre) ? <Text style={styles.classDetailPersonNameFill}>{order.host_name || order.center_name || order.centre}</Text> : null}
+          </View>
+          <Text style={styles.classDetailSectionTitle}>Booking for</Text>
+          <View style={styles.classDetailPersonRow}>
+            {assetUrl(order.child_photo_url) ? (
+              <Image source={{ uri: assetUrl(order.child_photo_url) || "" }} style={styles.classDetailAvatar} resizeMode="cover" />
+            ) : (
+              <View style={styles.classDetailAvatar} />
+            )}
+            {(order.child_name || order.student_name) ? <Text style={styles.classDetailPersonNameFill}>{order.child_name || order.student_name}</Text> : null}
           </View>
           <Text style={styles.classDetailSectionTitle}>Payment Breakdown</Text>
           <View style={styles.reservationBreakdown}>
@@ -2023,7 +2079,11 @@ function TransactionDetailScreen({
               <Text style={styles.reservationTotalValue}>${formatAmount(Number(order.total) || 0)}</Text>
             </View>
           </View>
-          <Text style={styles.programListEmpty}>Lesson dates are not included on this order.</Text>
+          {order.lesson_dates?.filter(Boolean).length ? order.lesson_dates.filter(Boolean).map((date) => (
+            <Text key={date} style={styles.classDetailLesson}>{formatScheduleDate(date) || date}</Text>
+          )) : (
+            <Text style={styles.programListEmpty}>Lesson dates are not included on this order.</Text>
+          )}
           </>
         )}
       </ScrollView>
@@ -3495,6 +3555,7 @@ function ChildDetailsScreen({
   const [saving, setSaving] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [deleteWarningOpen, setDeleteWarningOpen] = useState(false)
+  const [editingSchool, setEditingSchool] = useState(false)
 
   useEffect(() => {
     setFullName(child.name)
@@ -3552,12 +3613,22 @@ function ChildDetailsScreen({
               <Text style={styles.childSchoolMark}>z.</Text>
               school
             </Text>
-            <Text style={styles.childDetailsConnected}>{school.trim() ? "connected" : "not connected"}</Text>
+            <Text style={[styles.childDetailsConnected, school.trim() ? styles.childDetailsConnectedOn : null]}>{school.trim() ? "connected" : "not connected"}</Text>
           </View>
-          <View style={styles.personalField}>
-            <Text style={styles.personalFieldLabel}>School</Text>
-            <TextInput style={styles.personalFieldInput} value={school} onChangeText={setSchool} />
+          <View style={styles.addChildSchoolRow}>
+            <View style={styles.addChildSchoolLogo} />
+            {school.trim() ? (
+              <Text style={styles.addChildSchoolText}>{school.trim()}</Text>
+            ) : (
+              <Text style={styles.addChildSchoolText}>Not connected</Text>
+            )}
+            <Pressable accessibilityRole="button" onPress={() => setEditingSchool((value) => !value)}>
+              <Text style={styles.childDetailsEdit}>{school.trim() ? "Edit" : "Connect"}</Text>
+            </Pressable>
           </View>
+          {editingSchool ? (
+            <TextInput style={styles.personalFieldInput} value={school} onChangeText={setSchool} placeholder="School name" placeholderTextColor="#B0B0B0" />
+          ) : null}
 
           <View style={styles.childDetailsDivider} />
 
@@ -3714,16 +3785,18 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
           <TextInput style={styles.addChildField} value={fullName} onChangeText={setFullName} placeholder="Full name" placeholderTextColor="#B5B5B5" />
           <TextInput style={styles.addChildField} value={idCard} onChangeText={setIdCard} placeholder="ID card number" placeholderTextColor="#B5B5B5" autoCapitalize="characters" />
           <View style={styles.addChildBirthdayField}>
-            <Text style={styles.addChildBirthdayLabel}>Birthday</Text>
-            <TextInput
-              style={styles.addChildBirthdayInput}
-              value={birthday}
-              onChangeText={setBirthday}
-              placeholder="DD/MM/YYYY"
-              placeholderTextColor="#B5B5B5"
-              keyboardType="numbers-and-punctuation"
-            />
-            <Text style={styles.addChildBirthdayHint}>Format: DD/MM/YYYY  ·  e.g. 02/10/2010</Text>
+            <View style={styles.addChildBirthdayCopy}>
+              <Text style={styles.addChildBirthdayLabel}>Birthday</Text>
+              <TextInput
+                style={styles.addChildBirthdayInput}
+                value={birthday}
+                onChangeText={setBirthday}
+                placeholder="(dd/mm/yyyy)"
+                placeholderTextColor="#B0B0B0"
+                keyboardType="numbers-and-punctuation"
+              />
+            </View>
+            <Feather name="calendar" size={22} color="#222222" />
           </View>
           <View style={styles.personalPhoneField}>
             <Pressable style={styles.personalCountryField}>
@@ -3734,7 +3807,10 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
               </View>
             </Pressable>
             <View style={styles.personalPhoneDivider} />
-            <TextInput style={styles.addChildPhoneInput} value={phone} onChangeText={setPhone} placeholder="Phone" placeholderTextColor="#B5B5B5" keyboardType="phone-pad" />
+            <View style={styles.addChildBirthdayCopy}>
+              <Text style={styles.addChildBirthdayLabel}>Emergency contact</Text>
+              <TextInput style={styles.addChildPhoneInput} value={phone} onChangeText={setPhone} placeholder="Phone number" placeholderTextColor="#B0B0B0" keyboardType="phone-pad" />
+            </View>
           </View>
 
           <Text style={styles.childDetailsSchoolTitle}>
@@ -3743,8 +3819,8 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
           </Text>
           <View style={styles.addChildSchoolRow}>
             <View style={styles.addChildSchoolLogo} />
-            <Text style={styles.addChildSchoolText}>Connect a school</Text>
-            <Feather name="chevron-right" size={19} color="#777777" />
+            <Text style={styles.addChildSchoolText}>Not connected</Text>
+            <Text style={styles.childDetailsEdit}>Connect</Text>
           </View>
 
           <Text style={styles.childDetailsSectionTitle}>Special Education Need (SEN)</Text>
@@ -3812,7 +3888,7 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
               }
             }}
           >
-            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.profileFlowPrimaryText}>Save</Text>}
+            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.profileFlowPrimaryText}>Add</Text>}
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -3867,6 +3943,9 @@ function FavouriteScreen({
     <SafeAreaView style={styles.profileScreen} edges={["top", "bottom"]}>
       <ProfileFlowHeader navigation={navigation} title="Favourite" />
       <ScrollView style={styles.page} contentContainerStyle={styles.favouriteContent} showsVerticalScrollIndicator={false}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Filter" style={styles.searchFilterButton}>
+          <Text style={styles.favouriteFilter}>Filter</Text>
+        </Pressable>
         {!favouritesAvailable ? (
           <Text style={styles.programListEmpty}>Saving favourites isn't available yet.</Text>
         ) : cards.length === 0 ? (
@@ -6991,18 +7070,18 @@ const styles = StyleSheet.create({
   },
   transactionCardPressed: { opacity: 0.72 },
   transactionTitleRow: { minHeight: 20, flexDirection: "row", alignItems: "center", gap: 10 },
-  transactionTitle: { flex: 1, fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
+  transactionTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
   transactionCompleted: { fontSize: FONT.caption, fontWeight: "600", color: "#0ABAB5" },
   transactionMainRow: { flexDirection: "row", alignItems: "stretch", gap: 12 },
-  transactionImage: { width: 98, minHeight: 112, borderRadius: 10, backgroundColor: "#E5E7EB" },
+  transactionImage: { width: 93, minHeight: 89, borderRadius: 12, backgroundColor: "#F3F4F6" },
   transactionCopy: { flex: 1, justifyContent: "space-between", gap: 5 },
-  transactionSchedule: { fontSize: FONT.caption, fontWeight: "600", color: "#333333" },
+  transactionSchedule: { fontSize: 12, fontWeight: "600", color: "#222222" },
   transactionChildRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   transactionChildImage: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E5E7EB" },
-  transactionChildName: { fontSize: FONT.micro, color: "#333333" },
+  transactionChildName: { fontSize: 10, fontWeight: "600", color: "#222222" },
   transactionCentreRow: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
-  transactionCentre: { flex: 1, fontSize: FONT.micro, lineHeight: 13, color: "#7A7A7A" },
-  transactionTotal: { fontSize: FONT.bodyLg, fontWeight: "700", color: "#333333" },
+  transactionCentre: { flex: 1, fontSize: 10, lineHeight: 13, color: "#5E5E5E" },
+  transactionTotal: { fontSize: 14, fontWeight: "600", color: "#222222" },
   transactionTotalLabel: { fontSize: FONT.body, fontWeight: "400", color: "#555555" },
   transactionDetailContent: {
     width: "100%",
@@ -7554,7 +7633,8 @@ const styles = StyleSheet.create({
   childDetailsAvatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: "#E5E7EB" },
   childDetailsSchoolTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   childDetailsSchoolTitle: { fontSize: FONT.heading, fontWeight: "700", color: "#222222" },
-  childDetailsConnected: { fontSize: FONT.body, fontWeight: "600", color: "#0ABAB5" },
+  childDetailsConnected: { fontSize: 16, fontWeight: "600", color: "#8A8A8A" },
+  childDetailsConnectedOn: { color: "#0ABAB5" },
   childDetailsSchoolRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14 },
   childDetailsSchoolLogo: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#E5E7EB" },
   childDetailsSchoolName: { flex: 1, fontSize: FONT.body, lineHeight: 18, fontWeight: "600", color: "#333333" },
@@ -7632,17 +7712,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   addChildAvatarImage: { width: 82, height: 82, borderRadius: 41 },
-  addChildBirthdayField: { gap: 6 },
-  addChildBirthdayLabel: { fontSize: FONT.caption, fontWeight: "600", color: "#6A6A6A", paddingHorizontal: 4 },
+  addChildBirthdayField: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: "#B0B0B0", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 16 },
+  addChildBirthdayLabel: { fontSize: 12, fontWeight: "400", color: "#717171" },
   addChildBirthdayInput: {
-    minHeight: 58,
-    borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: FONT.bodyLg,
+    minHeight: 22,
+    padding: 0,
+    fontSize: 16,
     color: "#222222",
-    backgroundColor: "#FFFFFF",
   },
   addChildBirthdayHint: { fontSize: FONT.caption, color: "#8A8A8A", paddingHorizontal: 4 },
   addChildField: {
@@ -7657,8 +7733,9 @@ const styles = StyleSheet.create({
   },
   addChildPhoneInput: { flex: 1, paddingHorizontal: 14, fontSize: FONT.bodyLg, color: "#222222" },
   addChildSchoolRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  addChildSchoolLogo: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#E5E5E5" },
-  addChildSchoolText: { flex: 1, fontSize: FONT.body, color: "#777777" },
+  addChildSchoolLogo: { width: 50, height: 50, borderRadius: 25, backgroundColor: "#E0E0E0" },
+  addChildSchoolText: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
+  addChildBirthdayCopy: { flex: 1, gap: 4 },
   favouriteContent: {
     width: "100%",
     maxWidth: 520,
