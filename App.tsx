@@ -91,6 +91,7 @@ type ScheduleClassDetailRouteParams = {
   child: string
   location?: string
   coach?: string
+  afterAttendance?: boolean
 }
 
 type RootStackParamList = {
@@ -187,37 +188,48 @@ type MemberProfileRoute = { memberId: string }
 const SEARCH_FILTER_DISTRICTS = [
   {
     region: "Hong Kong Island",
-    districts: [
-      "Central", "Admiralty", "Sheung Wan", "Sai Ying Pun", "Kennedy Town", "Repulse Bay",
-      "Causeway Bay", "North Point", "Mid-Levels", "Wong Chuk Hang", "Quarry Bay", "Tai Koo",
-      "Chai Wan", "Aberdeen", "Stanley", "Tin Hau",
+    rows: [
+      ["Central", "Admiralty", "Sheung Wan"],
+      ["Sai Ying Pun", "Kennedy Town", "Repulse Bay"],
+      ["Causeway Bay", "North Point", "Mid-Levels"],
+      ["Wong Chuk Hang", "Quarry Bay", "Tai Koo"],
+      ["Chai Wan", "Aberdeen", "Stanley", "Tin Hau"],
     ],
   },
   {
     region: "Kowloon",
-    districts: [
-      "Tsim Sha Tsui", "Yau Ma Tei", "Mong Kok", "Jordan", "Prince Edward", "Sham Shui Po",
-      "Cheung Sha Wan", "Lai Chi Kok", "Mei Foo", "Kowloon Tong", "Olympic", "Ho Man Tin",
-      "Hung Hom", "To Kwa Wan", "Wong Tai Sin", "Kai Tak", "Diamond Hill", "San Po Kong",
-      "Kwun Tong", "Ngau Tau Kok", "Kowloon Bay", "Lam Tin", "Yau Tong",
+    rows: [
+      ["Tsim Sha Tsui", "Yau Ma Tei", "Mong Kok"],
+      ["Jordan", "Prince Edward", "Sham Shui Po"],
+      ["Cheung Sha Wan", "Lai Chi Kok", "Mei Foo"],
+      ["Kowloon Tong", "Olympic", "Ho Man Tin"],
+      ["Hung Hom", "To Kwa Wan", "Wong Tai Sin"],
+      ["Kai Tak", "Diamond Hill", "San Po Kong"],
+      ["Kwun Tong", "Ngau Tau Kok", "Kowloon Bay"],
+      ["Lam Tin", "Yau Tong"],
     ],
   },
   {
     region: "New Territories",
-    districts: [
-      "Tsuen Wan", "Kwai Fong", "Kwai Chung", "Tsing Yi", "Tuen Mun", "Yuen Long", "Tin Shui Wai",
-      "Sheung Shui", "Fanling", "Tai Po", "Sha Tin", "Fo Tan", "Ma On Shan", "Tai Wai", "Sai Kung",
-      "Tseung Kwan O", "Hang Hau", "Po Lam", "LOHAS Park", "Tung Chung", "Mui Wo", "Discovery Bay", "Islands",
+    rows: [
+      ["Tsuen Wan", "Kwai Fong", "Kwai Chung"],
+      ["Tsing Yi", "Tuen Mun", "Yuen Long"],
+      ["Tin Shui Wai", "Sheung Shui", "Fanling"],
+      ["Tai Po", "Sha Tin", "Fo Tan", "Ma On Shan"],
+      ["Tai Wai", "Sai Kung", "Tseung Kwan O"],
+      ["Hang Hau", "Po Lam", "LOHAS Park"],
+      ["Tung Chung", "Mui Wo", "Discovery Bay"],
+      ["Islands"],
     ],
   },
 ] as const
 
 const SEARCH_FILTER_SERVICES = [
-  "SEN-inclusive",
-  "Performance Opportunity",
-  "Exam / Certificate Pathway",
-  "Small Class Size",
+  ["SEN-inclusive", "Performance Opportunity"],
+  ["Exam / Certificate Pathway", "Small Class Size"],
 ] as const
+
+const CALENDAR_KIT_COLORS = ["#0ABAB5", "#FFC943", "#FC5555"] as const
 
 const DEFAULT_SEARCH_FILTERS: SearchFilterState = {
   districts: [
@@ -604,21 +616,25 @@ function SearchTabScreen({
                   <Feather name={collapsed ? "chevron-down" : "chevron-up"} size={14} color="#777777" />
                 </Pressable>
                 {!collapsed ? (
-                  <View style={styles.searchFilterChips}>
-                    {group.districts.map((district) => {
-                      const selected = draftFilters.districts.includes(district)
-                      return (
-                        <Pressable
-                          key={district}
-                          style={[styles.searchFilterChip, selected ? styles.searchFilterChipSelected : null]}
-                          onPress={() => toggleFilterItem("districts", district)}
-                        >
-                          <Text style={[styles.searchFilterChipText, selected ? styles.searchFilterChipTextSelected : null]}>
-                            {district}
-                          </Text>
-                        </Pressable>
-                      )
-                    })}
+                  <View style={styles.searchFilterChipRows}>
+                    {group.rows.map((row) => (
+                      <View key={row.join("|")} style={styles.searchFilterChipRow}>
+                        {row.map((district) => {
+                          const selected = draftFilters.districts.includes(district)
+                          return (
+                            <Pressable
+                              key={district}
+                              style={[styles.searchFilterChip, selected ? styles.searchFilterChipSelected : null]}
+                              onPress={() => toggleFilterItem("districts", district)}
+                            >
+                              <Text style={[styles.searchFilterChipText, selected ? styles.searchFilterChipTextSelected : null]}>
+                                {district}
+                              </Text>
+                            </Pressable>
+                          )
+                        })}
+                      </View>
+                    ))}
                   </View>
                 ) : null}
               </View>
@@ -690,21 +706,25 @@ function SearchTabScreen({
           <View style={styles.searchFilterDivider} />
           <View style={styles.searchFilterSection}>
             <Text style={styles.searchFilterSectionTitle}>Service</Text>
-            <View style={styles.searchFilterChips}>
-              {SEARCH_FILTER_SERVICES.map((service) => {
-                const selected = draftFilters.services.includes(service)
-                return (
-                  <Pressable
-                    key={service}
-                    style={[styles.searchFilterChip, selected ? styles.searchFilterChipSelected : null]}
-                    onPress={() => toggleFilterItem("services", service)}
-                  >
-                    <Text style={[styles.searchFilterChipText, selected ? styles.searchFilterChipTextSelected : null]}>
-                      {service}
-                    </Text>
-                  </Pressable>
-                )
-              })}
+            <View style={styles.searchFilterChipRows}>
+              {SEARCH_FILTER_SERVICES.map((row) => (
+                <View key={row.join("|")} style={styles.searchFilterChipRow}>
+                  {row.map((service) => {
+                    const selected = draftFilters.services.includes(service)
+                    return (
+                      <Pressable
+                        key={service}
+                        style={[styles.searchFilterChip, selected ? styles.searchFilterChipSelected : null]}
+                        onPress={() => toggleFilterItem("services", service)}
+                      >
+                        <Text style={[styles.searchFilterChipText, selected ? styles.searchFilterChipTextSelected : null]}>
+                          {service}
+                        </Text>
+                      </Pressable>
+                    )
+                  })}
+                </View>
+              ))}
             </View>
           </View>
 
@@ -1078,7 +1098,9 @@ function CentreDetailScreen({
       <View style={styles.centreDetailFooter}>
         <View>
           <Text style={styles.centreDetailFooterPrice}>From ${centre.priceFrom} class</Text>
-          <Text style={styles.centreDetailFooterAvailability}>12 programs available</Text>
+          <Text style={styles.centreDetailFooterAvailability}>
+            {flowAppState.programs.filter((program) => programBelongsToCentre(program, centre)).length} programs available
+          </Text>
         </View>
         <Pressable
           style={styles.centreDetailProgramsButton}
@@ -1157,9 +1179,18 @@ function ProgramListScreen({
                 <Text style={styles.programListTitle} numberOfLines={1}>{program.title}</Text>
                 <Text style={styles.programListSchedules}>{schedules ? `${schedules} schedules` : "Schedule TBC"}</Text>
               </View>
-              <Text style={styles.programListMeta}>
-                <Text style={styles.programListPrice}>From ${program.price}</Text> lesson{program.ageTag ? ` · ${program.ageTag}` : ""}
-              </Text>
+              <View style={styles.programListMetaRow}>
+                <Text style={styles.programListMeta}>
+                  <Text style={styles.programListPrice}>From ${program.price}</Text>
+                  {" lesson"}
+                </Text>
+                {program.ageTag ? (
+                  <>
+                    <View style={styles.figmaDot} />
+                    <Text style={styles.programListAge}>{program.ageTag}</Text>
+                  </>
+                ) : null}
+              </View>
             </View>
           </Pressable>
         ))}
@@ -1170,19 +1201,21 @@ function ProgramListScreen({
 
 function LessonDateRows({ dates }: { dates: LessonDate[] }) {
   return (
-    <>
+    <View style={styles.classOptionLessonList}>
+      <Text style={styles.classOptionLessonHeading}>Lesson dates</Text>
       {dates.map((lessonDate) => (
         <View key={lessonDate.lesson} style={styles.classOptionLessonRow}>
           <Text style={styles.classOptionLessonNumber}>{lessonDate.lesson}</Text>
+          <View style={styles.figmaDot} />
           <View style={styles.classOptionLessonCopy}>
             <Text style={styles.classOptionLessonDate}>
-              {lessonDate.dateLabel}, {lessonDate.weekday}
+              {lessonDate.dateLabel}{lessonDate.weekday ? `, ${lessonDate.weekday}` : ""}
             </Text>
             <Text style={styles.classOptionLessonTime}>{lessonDate.time}</Text>
           </View>
         </View>
       ))}
-    </>
+    </View>
   )
 }
 
@@ -1264,22 +1297,26 @@ function ClassOptionScreen({
           const datesExpanded = expandedOptionIds.includes(option.id)
           return (
           <View key={option.id} style={styles.classOptionCard}>
-            <Text style={styles.classOptionScheduleTitle}>
-              {option.lessonCount} lessons · {option.dateRange}
-            </Text>
+            <View style={styles.classOptionScheduleTitle}>
+              <Text style={styles.classOptionScheduleCount}>{option.lessonCount} lessons</Text>
+              <View style={styles.figmaDot} />
+              <Text style={styles.classOptionScheduleRange}>{option.dateRange}</Text>
+            </View>
 
             <View style={styles.classOptionAttendeeRow}>
-              <View style={styles.classOptionAvatarStack}>
-                {optionAvatars.map((avatar, index) => (
-                  <Image
-                    key={`${option.id}-avatar-${index}`}
-                    source={{ uri: avatar }}
-                    style={[styles.classOptionAvatar, index === 0 ? null : styles.classOptionAvatarOverlap]}
-                    resizeMode="cover"
-                  />
-                ))}
+              <View style={styles.classOptionGoingGroup}>
+                <View style={styles.classOptionAvatarStack}>
+                  {optionAvatars.map((avatar, index) => (
+                    <Image
+                      key={`${option.id}-avatar-${index}`}
+                      source={{ uri: avatar }}
+                      style={[styles.classOptionAvatar, index === 0 ? null : styles.classOptionAvatarOverlap]}
+                      resizeMode="cover"
+                    />
+                  ))}
+                </View>
+                <Text style={styles.classOptionGoingText}>+{option.goingCount} Going</Text>
               </View>
-              <Text style={styles.classOptionGoingText}>+{option.goingCount} Going</Text>
               <Text style={styles.classOptionSpotsText}>{option.spotsLeft} spots left</Text>
             </View>
 
@@ -1296,10 +1333,10 @@ function ClassOptionScreen({
               {option.originalPrice ? (
                 <Text style={styles.classOptionPriceOriginal}>${option.originalPrice} </Text>
               ) : null}
-              <Text style={styles.classOptionPrice}>${option.price}</Text> x {option.lessonCount} lessons
+              <Text style={styles.classOptionPrice}>${option.price}</Text>
+              {" x "}{option.lessonCount} lessons
             </Text>
 
-            <View style={styles.classOptionCardDivider} />
             <View style={styles.classOptionFooterRow}>
               <Text style={styles.classOptionTotalText}>
                 ${formatAmount(option.price * option.lessonCount)} total
@@ -1313,13 +1350,26 @@ function ClassOptionScreen({
                 <Text style={styles.classOptionCoachText}>By {option.coachName}</Text>
               </View>
             </View>
-
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={datesExpanded ? "Hide full dates" : "View full dates"}
+              accessibilityState={{ expanded: datesExpanded }}
+              style={styles.classOptionDatesRow}
+              onPress={() => toggleOptionExpanded(option.id)}
+            >
+              <Text style={styles.classOptionDatesText}>
+                {datesExpanded ? "Hide full dates" : "View full dates"}
+              </Text>
+              <Feather
+                name={datesExpanded ? "chevron-up" : "chevron-down"}
+                size={16}
+                color="#5E5E5E"
+              />
+            </Pressable>
             {datesExpanded ? (
               <>
                 <View style={styles.classOptionCardDivider} />
-                <View style={styles.classOptionLessonList}>
-                  <LessonDateRows dates={option.lessonDates} />
-                </View>
+                <LessonDateRows dates={option.lessonDates} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Enroll in ${option.lessonCount} lessons starting ${option.dateRange}`}
@@ -1333,22 +1383,6 @@ function ClassOptionScreen({
                 </Pressable>
               </>
             ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={datesExpanded ? "Hide full dates" : "View full dates"}
-              accessibilityState={{ expanded: datesExpanded }}
-              style={styles.classOptionDatesRow}
-              onPress={() => toggleOptionExpanded(option.id)}
-            >
-              <Text style={styles.classOptionDatesText}>
-                {datesExpanded ? "Hide full dates" : "View full dates"}
-              </Text>
-              <Feather
-                name={datesExpanded ? "chevron-up" : "chevron-down"}
-                size={14}
-                color="#6B6B6B"
-              />
-            </Pressable>
           </View>
           )
         })}
@@ -1390,15 +1424,17 @@ function ReviewScreen({ navigation, flowAppState }: { navigation: any; flowAppSt
         {reviews.map((review) => (
           <View key={review.id} style={styles.reviewCard}>
             <View style={styles.reviewCardHeader}>
-              <View style={styles.reviewAuthorRow}>
-                <Image source={{ uri: FIGMA_ASSETS.reservation.host }} style={styles.reviewAvatar} resizeMode="cover" />
-                <Text style={styles.reviewAuthor}>{review.author}</Text>
-              </View>
-              <View style={styles.reviewScoreRow} accessibilityLabel={`${review.rating} out of 5 stars`}>
-                {Array.from({ length: review.rating }).map((_, index) => (
-                  <MaterialCommunityIcons key={index} name="star" size={19} color="#222222" />
-                ))}
-                <Text style={styles.reviewScore}>{review.rating}</Text>
+              <View style={styles.reviewAuthorGroup}>
+                <View style={styles.reviewAuthorRow}>
+                  <Image source={{ uri: FIGMA_ASSETS.reservation.host }} style={styles.reviewAvatar} resizeMode="cover" />
+                  <Text style={styles.reviewAuthor}>{review.author}</Text>
+                </View>
+                <View style={styles.reviewScoreRow} accessibilityLabel={`${review.rating} out of 5 stars`}>
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <MaterialCommunityIcons key={index} name={index < review.rating ? "star" : "star-outline"} size={16} color="#222222" />
+                  ))}
+                  <Text style={styles.reviewScore}>{review.rating}</Text>
+                </View>
               </View>
               <Text style={styles.reviewDate}>{review.date}</Text>
             </View>
@@ -1440,22 +1476,56 @@ function MemberProfileScreen({ navigation, route, flowAppState }: { navigation: 
         {!member ? (
           <Text style={styles.programListEmpty}>This coach profile isn't available.</Text>
         ) : (
-          <View style={styles.memberProfileSummaryCard}>
-            <View style={styles.memberProfileIdentityRow}>
-              <Image source={{ uri: member.photoUrl || FIGMA_ASSETS.reservation.coach }} style={styles.memberProfileAvatar} resizeMode="cover" />
-              <View style={styles.memberProfileIdentityCopy}>
-                <Text style={styles.memberProfileName}>{member.name}</Text>
-                <Text style={styles.memberProfileTenure}>{member.role}</Text>
-                <Text style={styles.memberProfileCentre}>{centre?.name || ""}</Text>
+          <>
+            <View style={styles.memberProfileSummaryCard}>
+              <View style={styles.memberProfileIdentityRow}>
+                <View style={styles.memberProfilePhotoCol}>
+                  <Image source={{ uri: member.photoUrl || FIGMA_ASSETS.reservation.coach }} style={styles.memberProfileAvatar} resizeMode="cover" />
+                  <Text style={styles.memberProfileName}>{member.name}</Text>
+                </View>
+                <View style={styles.memberProfileIdentityCopy}>
+                  <Text style={styles.memberProfileYear}>—</Text>
+                  <Text style={styles.memberProfileYearLabel}>Years on ClassZ</Text>
+                  <View style={styles.memberProfileRule} />
+                  <Text style={styles.memberProfileCentre}>{centre?.name || "Centre not listed"}</Text>
+                </View>
               </View>
             </View>
             <Text style={styles.memberProfileBio}>
-              {portfolio?.bio||"This coach has not added a description yet."}
+              {portfolio?.bio || "This coach has not added a description yet."}
             </Text>
-            {!!portfolio?.skills.length&&<><Text style={styles.memberProfileName}>Skills</Text><Text style={styles.memberProfileBio}>{portfolio.skills.join(" · ")}</Text></>}
-            {portfolio?.accreditations.map(a=><Text key={a.id} style={styles.memberProfileBio}>{a.skill} · {a.result} · {a.year}{"\n"}{a.organisation}</Text>)}
-            {portfolio?.experiences.map(e=><Text key={e.id} style={styles.memberProfileBio}>{e.position} · {e.from} – {e.to}{"\n"}{e.workplace}</Text>)}
-          </View>
+            <Text style={styles.memberProfileSection}>Skills</Text>
+            {portfolio?.skills.length ? portfolio.skills.map((skill) => (
+              <Text key={skill} style={styles.memberProfileSkill}>{skill}</Text>
+            )) : <Text style={styles.memberProfileMuted}>No skills listed yet.</Text>}
+            <Text style={styles.memberProfileSection}>Accreditation</Text>
+            {portfolio?.accreditations.length ? (
+              <View style={styles.memberProfileSummaryCard}>
+                {portfolio.accreditations.map((item) => (
+                  <View key={item.id} style={styles.memberProfileAccreditation}>
+                    <Text style={styles.memberProfileYearText}>{item.year || "—"}</Text>
+                    <View style={styles.memberProfileAccreditationCopy}>
+                      <Text style={styles.memberProfileSkill}>{item.skill}</Text>
+                      {item.result ? <Text style={styles.memberProfileDetail}>{item.result}</Text> : null}
+                      {item.organisation ? <Text style={styles.memberProfileMuted}>{item.organisation}</Text> : null}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : <Text style={styles.memberProfileMuted}>No accreditations listed yet.</Text>}
+            {portfolio?.experiences.length ? (
+              <>
+                <Text style={styles.memberProfileSection}>Experience</Text>
+                {portfolio.experiences.map((item) => (
+                  <View key={item.id} style={styles.memberProfileSkillBlock}>
+                    <Text style={styles.memberProfileSkill}>{item.position}</Text>
+                    <Text style={styles.memberProfileDetail}>{item.from} – {item.to}</Text>
+                    <Text style={styles.memberProfileMuted}>{item.workplace}</Text>
+                  </View>
+                ))}
+              </>
+            ) : null}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -1489,6 +1559,28 @@ function formatScheduleDate(raw?: string | null) {
   return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" })
 }
 
+function orderDateRange(order: { date_range?: string | null; starts_on?: string | null; ends_on?: string | null }) {
+  if (order.date_range?.trim()) return order.date_range.trim()
+  const start = formatScheduleDate(order.starts_on)
+  const end = formatScheduleDate(order.ends_on)
+  if (start && end) return `${start} - ${end}`
+  return start || end
+}
+
+function orderLessonRows(values?: string[] | null): LessonDate[] {
+  return (values || []).filter(Boolean).map((raw, index) => {
+    const parsed = new Date(raw)
+    if (Number.isNaN(parsed.getTime())) return { lesson: index + 1, dateLabel: raw, weekday: "", time: "" }
+    const dateLabel = parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    const weekday = parsed.toLocaleDateString("en-US", { weekday: "short" })
+    const hasClock = /T\d{2}:\d{2}|\d{1,2}:\d{2}\s*(AM|PM)/i.test(raw)
+    const time = hasClock
+      ? parsed.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" ", "")
+      : ""
+    return { lesson: index + 1, dateLabel, weekday, time }
+  })
+}
+
 function dateKey(raw?: string | Date | null) {
   const d = raw instanceof Date ? raw : raw ? new Date(raw) : null
   if (!d || Number.isNaN(d.getTime())) return ""
@@ -1518,6 +1610,27 @@ function courseSessions(
   }]
 }
 
+function ScheduleAvatarCluster({ images }: { images: string[] }) {
+  const faces = (images.length ? images : [FIGMA_ASSETS.reservation.child]).slice(0, 3)
+  const slots = [
+    { left: 17, top: 11 },
+    { left: 6, top: 0 },
+    { left: 0, top: 17 },
+  ]
+  return (
+    <View style={styles.scheduleAvatarCluster}>
+      {faces.map((image, index) => (
+        <Image
+          key={`cluster-${index}`}
+          source={{ uri: image }}
+          style={[styles.scheduleClusterFace, { left: slots[index].left, top: slots[index].top, zIndex: 3 - index }]}
+          resizeMode="cover"
+        />
+      ))}
+    </View>
+  )
+}
+
 function buildMonthCells(year: number, month: number) {
   const mondayOffset = (new Date(year, month, 1).getDay() + 6) % 7
   return Array.from({ length: 42 }, (_, index) => {
@@ -1539,7 +1652,11 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
   const children = flowAppState.students
   const selectedStudent = selectedStudentOf(flowAppState, selectedScheduleChildId || flowAppState.selectedStudentId)
   const showingAllChildren = selectedScheduleChildId === null
-  const colors = ["#0ABAB5", "#F4AE00", "#E96E76", "#A155FE"]
+  const colors = CALENDAR_KIT_COLORS
+  const childColor = (childId: string) => {
+    const index = Math.max(0, children.findIndex((child) => child.id === childId))
+    return colors[index % colors.length]
+  }
   const scheduleItems = [] as {
     id: string
     childId: string
@@ -1575,7 +1692,7 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
         child: item.user_name || child.name,
         childImage: child.image,
         image: FIGMA_ASSETS.reservation.program,
-        color: colors[index % colors.length],
+        color: childColor(item.profile_id || child.id),
         location: session.location || item.class?.location || "",
       })
     })
@@ -1606,7 +1723,7 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
         child: child.name || item.full_name || "",
         childImage: child.image,
         image: FIGMA_ASSETS.reservation.program,
-        color: colors[(index + 2) % colors.length],
+        color: childColor(child.id),
         location: session.location || item.location || "",
       })
     })
@@ -1619,7 +1736,6 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
   const visibleItems = view === "calendar"
     ? scopedItems.filter((item) => item.dateKey === selectedDateKey)
     : scopedItems.filter((item) => item.dateKey >= todayKey)
-  const eventDays = new Set(scopedItems.map((item) => item.dateKey).filter(Boolean))
   const selectedDateLabel = (() => {
     const [year, month, day] = selectedDateKey.split("-").map(Number)
     if (!year || !month || !day) return "Selected day"
@@ -1650,16 +1766,7 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
             onPress={() => setScopeMenuOpen((open) => !open)}
           >
             {showingAllChildren ? (
-              <View style={styles.scheduleAllAvatars}>
-                {(childAvatars.length ? childAvatars : [FIGMA_ASSETS.reservation.child]).map((image, index) => (
-                  <Image
-                    key={`all-child-${index}`}
-                    source={{ uri: image }}
-                    style={[styles.scheduleScopeAvatar, index > 0 ? styles.scheduleScopeAvatarOverlap : null]}
-                    resizeMode="cover"
-                  />
-                ))}
-          </View>
+              <ScheduleAvatarCluster images={childAvatars} />
             ) : (
               <Image source={{ uri: selectedStudent.image }} style={styles.scheduleScopeAvatar} resizeMode="cover" />
             )}
@@ -1687,16 +1794,7 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
                 setScopeMenuOpen(false)
               }}
             >
-              <View style={styles.scheduleScopeMenuAllAvatars}>
-                {(childAvatars.length ? childAvatars : [FIGMA_ASSETS.reservation.child]).map((image, index) => (
-                  <Image
-                    key={`menu-all-child-${index}`}
-                    source={{ uri: image }}
-                    style={[styles.scheduleScopeMenuAvatar, index > 0 ? styles.scheduleScopeMenuAvatarOverlap : null]}
-                    resizeMode="cover"
-                  />
-                ))}
-              </View>
+              <ScheduleAvatarCluster images={childAvatars} />
               <Text style={styles.scheduleScopeMenuName}>All</Text>
               {showingAllChildren ? <Feather name="check" size={18} color="#0ABAB5" /> : null}
             </Pressable>
@@ -1768,13 +1866,12 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
               {monthCells.map((cell, index) => {
                 const key = dateKey(cell.date)
                 const selected = key === selectedDateKey
-                const isToday = key === todayKey
-                const hasEvent = eventDays.has(key)
+                const dots = [...new Set(scopedItems.filter((item) => item.dateKey === key).map((item) => item.color))].slice(0, 3)
                 return (
                   <Pressable
                     key={`${key}-${index}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`${cell.date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}${hasEvent ? ", has classes" : ""}`}
+                    accessibilityLabel={`${cell.date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}${dots.length ? ", has classes" : ""}`}
                     accessibilityState={{ selected }}
                     style={styles.scheduleDayCell}
                     onPress={() => {
@@ -1784,11 +1881,7 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
                       }
                     }}
                   >
-                    <View style={[
-                      styles.scheduleDayNumberWrap,
-                      selected ? styles.scheduleDaySelected : null,
-                      !selected && isToday ? styles.scheduleDayToday : null,
-                    ]}>
+                    <View style={[styles.scheduleDayNumberWrap, selected ? styles.scheduleDaySelected : null]}>
                       <Text style={[
                         styles.scheduleDayNumber,
                         cell.outside ? styles.scheduleDayOutside : null,
@@ -1797,7 +1890,11 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
                         {cell.day}
                       </Text>
                     </View>
-                    {hasEvent ? <View style={[styles.scheduleDayDot, selected ? styles.scheduleDayDotSelected : null]} /> : null}
+                    <View style={styles.scheduleDayDots}>
+                      {dots.map((color) => (
+                        <View key={color} style={[styles.scheduleDayDot, { borderColor: color }]} />
+                      ))}
+                    </View>
                   </Pressable>
                 )
               })}
@@ -1810,9 +1907,6 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
         )}
 
         <View style={styles.scheduleList}>
-          {view === "calendar" ? (
-            <Text style={styles.scheduleSelectedDateLabel}>{selectedDateLabel}</Text>
-          ) : null}
           {visibleItems.length === 0 ? (
             <Text style={styles.programListEmpty}>
               {children.length === 0
@@ -1836,11 +1930,14 @@ function CalendarTabScreen({ navigation, flowAppState }: { navigation: any; flow
                 color: item.color,
                 child: item.child,
                 location: item.location,
+                afterAttendance: Boolean(item.enrollmentId) && item.dateKey < todayKey,
               })}
             >
               <View style={styles.scheduleCardTimeRow}>
-                <View style={[styles.scheduleCardDot, { backgroundColor: item.color }]} />
-                <Text style={styles.scheduleCardTime}>{item.time} · {item.date}</Text>
+                <View style={[styles.scheduleCardDot, { borderColor: item.color }]} />
+                <Text style={styles.scheduleCardTime}>{item.time}</Text>
+                <View style={styles.figmaDot} />
+                <Text style={styles.scheduleCardTime}>{item.date}</Text>
               </View>
               <View style={styles.scheduleCardMain}>
                 <Image source={{ uri: item.image }} style={styles.scheduleCardImage} resizeMode="cover" />
@@ -1880,6 +1977,12 @@ function TransactionsScreen({ navigation }: { navigation: any }) {
         {orders.map((order) => {
           const title = order.package_name || order.order_id || `Order ${order.id}`
           const paid = /paid|success|complete/i.test(order.payment_status || "")
+          const lessons = order.lesson_count ?? order.total_lessons
+          const range = orderDateRange(order)
+          const childName = order.child_name || order.student_name || ""
+          const childPhoto = assetUrl(order.child_photo_url)
+          const centre = order.center_name || order.centre || ""
+          const image = assetUrl(order.image_url || order.photo_url)
           return (
             <Pressable
               key={String(order.id)}
@@ -1890,12 +1993,30 @@ function TransactionsScreen({ navigation }: { navigation: any }) {
             >
               <View style={styles.transactionTitleRow}>
                 <Text style={styles.transactionTitle} numberOfLines={1}>{title}</Text>
-                <Text style={styles.transactionCompleted}>{order.payment_status || (paid ? "Paid" : "Pending")}</Text>
+                {paid ? <Text style={styles.transactionCompleted}>Completed</Text> : order.payment_status ? <Text style={styles.transactionCompleted}>{order.payment_status}</Text> : null}
               </View>
-              <View style={styles.transactionCopy}>
-                <Text style={styles.transactionSchedule}>{formatScheduleDate(order.created_at) || "Date TBC"}</Text>
-                {order.payment_method ? <Text style={styles.transactionCentre}>{order.payment_method}</Text> : null}
-                <Text style={styles.transactionTotal}>${formatAmount(Number(order.total) || 0)} <Text style={styles.transactionTotalLabel}>total</Text></Text>
+              <View style={styles.transactionMainRow}>
+                {image ? <Image source={{ uri: image }} style={styles.transactionImage} resizeMode="cover" /> : <View style={styles.transactionImage} />}
+                <View style={styles.transactionCopy}>
+                  {lessons || range ? (
+                    <Text style={styles.transactionSchedule}>
+                      {lessons ? `${lessons} lesson${lessons === 1 ? "" : "s"}` : ""}
+                      {lessons && range ? " · " : ""}
+                      {range}
+                    </Text>
+                  ) : null}
+                  <View style={styles.transactionChildRow}>
+                    {childPhoto ? <Image source={{ uri: childPhoto }} style={styles.transactionChildImage} resizeMode="cover" /> : <View style={styles.transactionChildImage} />}
+                    {childName ? <Text style={styles.transactionChildName}>{childName}</Text> : null}
+                  </View>
+                  {centre ? (
+                    <View style={styles.transactionCentreRow}>
+                      <Feather name="map-pin" size={16} color="#5E5E5E" />
+                      <Text style={styles.transactionCentre}>{centre}</Text>
+                    </View>
+                  ) : null}
+                  <Text style={styles.transactionTotal}>${formatAmount(Number(order.total) || 0)} total</Text>
+                </View>
               </View>
             </Pressable>
           )
@@ -1927,35 +2048,72 @@ function TransactionDetailScreen({
         {!order ? (
           <Text style={styles.programListEmpty}>This transaction could not be found.</Text>
         ) : (
-          <View style={styles.transactionDetailCard}>
-            <Text style={styles.transactionDetailSectionTitle}>{order.package_name || order.order_id}</Text>
-            <View style={styles.transactionPaymentRow}>
-              <Text style={styles.transactionPaymentLabel}>Status</Text>
-              <Text style={styles.transactionPaymentValue}>{order.payment_status || "Pending"}</Text>
-            </View>
-            <View style={styles.transactionPaymentRow}>
-              <Text style={styles.transactionPaymentLabel}>Date</Text>
-              <Text style={styles.transactionPaymentValue}>{formatScheduleDate(order.created_at) || "TBC"}</Text>
-            </View>
-            {order.payment_method ? (
-              <View style={styles.transactionPaymentRow}>
-                <Text style={styles.transactionPaymentLabel}>Method</Text>
-                <Text style={styles.transactionPaymentValue}>{order.payment_method}</Text>
+          <>
+          <View style={styles.classDetailProgramCard}>
+            <View style={styles.classDetailProgramRow}>
+              {assetUrl(order.image_url || order.photo_url) ? (
+                <Image source={{ uri: assetUrl(order.image_url || order.photo_url) || "" }} style={styles.classDetailProgramImage} resizeMode="cover" />
+              ) : (
+                <View style={styles.classDetailProgramImage} />
+              )}
+              <View style={styles.classDetailProgramCopy}>
+                <Text style={styles.classDetailProgramTitle}>{order.package_name || order.order_id || "Order"}</Text>
+                {(order.lesson_count ?? order.total_lessons) ? <Text style={styles.classDetailLesson}>{`${order.lesson_count ?? order.total_lessons} lessons`}</Text> : null}
               </View>
-            ) : null}
-            {order.token_count != null ? (
-              <View style={styles.transactionPaymentRow}>
-                <Text style={styles.transactionPaymentLabel}>Tokens</Text>
-                <Text style={styles.transactionPaymentValue}>{order.token_count}</Text>
-              </View>
-            ) : null}
-            <View style={styles.transactionPaymentDivider} />
-            <View style={styles.transactionPaymentRow}>
-              <Text style={styles.transactionPaymentTotal}>Total (HKD)</Text>
-              <Text style={styles.transactionPaymentTotal}>${formatAmount(Number(order.total) || 0)}</Text>
             </View>
-            <Text style={styles.programListEmpty}>Lesson-by-lesson dates are not included on this order yet.</Text>
           </View>
+          <Text style={styles.classDetailSectionTitle}>Hosted by</Text>
+          <View style={styles.classDetailPersonRow}>
+            <View style={styles.classDetailAvatar} />
+            {(order.host_name || order.center_name || order.centre) ? <Text style={styles.classDetailPersonNameFill}>{order.host_name || order.center_name || order.centre}</Text> : null}
+          </View>
+          <Text style={styles.classDetailSectionTitle}>Booking for</Text>
+          <View style={styles.classDetailPersonRow}>
+            {assetUrl(order.child_photo_url) ? (
+              <Image source={{ uri: assetUrl(order.child_photo_url) || "" }} style={styles.classDetailAvatar} resizeMode="cover" />
+            ) : (
+              <View style={styles.classDetailAvatar} />
+            )}
+            {(order.child_name || order.student_name) ? <Text style={styles.classDetailPersonNameFill}>{order.child_name || order.student_name}</Text> : null}
+          </View>
+          <View style={styles.transactionCard}>
+            {(order.lesson_count ?? order.total_lessons) || orderDateRange(order) ? (
+              <View style={styles.transactionDatesSummary}>
+                {(order.lesson_count ?? order.total_lessons) ? (
+                  <Text style={styles.transactionDatesCount}>{`${order.lesson_count ?? order.total_lessons} lessons`}</Text>
+                ) : null}
+                {(order.lesson_count ?? order.total_lessons) && orderDateRange(order) ? <View style={styles.figmaDot} /> : null}
+                {orderDateRange(order) ? <Text style={styles.transactionDatesRange}>{orderDateRange(order)}</Text> : null}
+              </View>
+            ) : null}
+            <View style={styles.reservationDivider} />
+            {order.lesson_dates?.filter(Boolean).length ? (
+              <LessonDateRows dates={orderLessonRows(order.lesson_dates)} />
+            ) : (
+              <>
+                <Text style={styles.classOptionLessonHeading}>Lesson dates</Text>
+                <Text style={styles.programListEmpty}>Lesson dates are not included on this order.</Text>
+              </>
+            )}
+          </View>
+          <Text style={styles.classDetailSectionTitle}>Payment Breakdown</Text>
+          <View style={styles.reservationBreakdown}>
+            <View style={styles.reservationBreakdownRow}>
+              <Text style={styles.reservationBreakdownLabel}>Status</Text>
+              <Text style={styles.reservationBreakdownValue}>{order.payment_status || "Pending"}</Text>
+            </View>
+            {order.token_count != null ? (
+              <View style={styles.reservationBreakdownRow}>
+                <Text style={styles.reservationBreakdownLabel}>Tokens</Text>
+                <Text style={styles.reservationBreakdownValue}>{order.token_count}</Text>
+              </View>
+            ) : null}
+            <View style={styles.reservationTotalRow}>
+              <Text style={styles.reservationTotalLabel}>Total (HKD)</Text>
+              <Text style={styles.reservationTotalValue}>${formatAmount(Number(order.total) || 0)}</Text>
+            </View>
+          </View>
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -1983,149 +2141,78 @@ function CompletedClassDetailScreen({
     childImage: FIGMA_ASSETS.reservation.child,
   }
   const centre = flowAppState.centres.find((item) => item.id === flowAppState.selectedCentreId) || null
-  const [rating, setRating] = useState(4)
+  const [rating, setRating] = useState(0)
   const [review, setReview] = useState("")
   const [submitting,setSubmitting]=useState(false)
   const [submitted,setSubmitted]=useState(false)
 
   return (
-    <SafeAreaView style={styles.profileScreen} edges={["top", "bottom"]}>
-      <ProfileFlowHeader navigation={navigation} title="Class Detail" />
-      <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          style={styles.page}
-          contentContainerStyle={styles.completedClassContent}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
-        >
+    <View style={styles.rateModalRoot}>
+      <Pressable accessibilityLabel="Close rating" style={styles.rateModalBackdrop} onPress={() => navigation.goBack()} />
+      <KeyboardAvoidingView style={styles.rateModalSheet} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <Pressable accessibilityLabel="Close" style={styles.programListBackButton} onPress={() => navigation.goBack()}>
+          <Feather name="x" size={16} color="#777777" />
+        </Pressable>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.rateModalContent}>
+          <Text style={styles.rateModalTitle}>How was your experience?</Text>
+          <Text style={styles.rateModalHint}>Please take a moment to rate the overall program.</Text>
           <View style={styles.classDetailProgramCard}>
             <View style={styles.scheduleCardTimeRow}>
-              <View style={[styles.scheduleCardDot, { backgroundColor: "#0ABAB5" }]} />
-              <Text style={styles.classDetailTime}>{enrollment?`${formatScheduleRange(enrollment.class.start_time,enrollment.class.end_time)} · ${formatScheduleDate(enrollment.class.start_time)}`:""}</Text>
+              <View style={[styles.scheduleCardDot, { borderColor: "#0ABAB5" }]} />
+              <Text style={styles.classDetailTime}>{enrollment ? formatScheduleRange(enrollment.class.start_time, enrollment.class.end_time) : "Time TBC"}</Text>
+              <View style={styles.figmaDot} />
+              <Text style={styles.classDetailTime}>{enrollment ? formatScheduleDate(enrollment.class.start_time) : "Date TBC"}</Text>
             </View>
             <View style={styles.classDetailProgramRow}>
               <Image source={{ uri: transaction.image }} style={styles.classDetailProgramImage} resizeMode="cover" />
               <View style={styles.classDetailProgramCopy}>
                 <Text style={styles.classDetailProgramTitle}>{transaction.title}</Text>
-                <Text style={styles.classDetailLesson}>{enrollment?.total_lessons?`${enrollment.total_lessons} lessons`:""}</Text>
+                <Text style={styles.classDetailLesson}>{enrollment?.total_lessons ? `${enrollment.total_lessons} lessons` : "Lesson TBC"}</Text>
                 <View style={styles.confirmedMetaRow}>
-                  <Feather name="globe" size={14} color="#777777" />
-                  <Text style={styles.confirmedMetaText}>Language TBC</Text>
-                </View>
-                <View style={styles.confirmedMetaRow}>
-                  <Feather name="map-pin" size={14} color="#777777" />
-                  <Text style={styles.confirmedMetaText}>Location TBC</Text>
+                  <Feather name="map-pin" size={16} color="#5E5E5E" />
+                  <Text style={styles.confirmedMetaText}>{enrollment?.class.location || "Location TBC"}</Text>
                 </View>
               </View>
             </View>
           </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <View style={styles.completedRatingSection}>
-            <Text style={styles.completedRatingTitle}>Rate this program</Text>
-            <Text style={styles.completedRatingHint}>Share your feedback to help us improve future lessons</Text>
-            <View style={styles.completedStarsRow}>
-              {[1, 2, 3, 4, 5].map((value) => (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${value} star rating`}
-                  accessibilityState={{ selected: rating === value }}
-                  hitSlop={6}
-                  onPress={() => setRating(value)}
-                >
-                  <MaterialCommunityIcons
-                    name={value <= rating ? "star" : "star-outline"}
-                    size={38}
-                    color="#222222"
-                  />
-                </Pressable>
-              ))}
-            </View>
-            <TextInput
-              style={styles.completedReviewInput}
-              placeholder="Review (optional)"
-              placeholderTextColor="#B7B7B7"
-              value={review}
-              onChangeText={setReview}
-              multiline
-              textAlignVertical="top"
-            />
-            <Pressable
-              accessibilityRole="button"
-              style={styles.completedRateButton}
-              disabled={submitting||submitted||!enrollment} onPress={async()=>{if(!enrollment)return;setSubmitting(true);try{await apiRequest("/student/reviews",{token,method:"POST",body:{enrollment_id:Number(enrollment.id),rating,body:review}});setSubmitted(true);Alert.alert("Thank you","Your review has been saved.")}catch(e){Alert.alert("Review",errorMessage(e))}finally{setSubmitting(false)}}}
-            >
-              <Text style={styles.completedRateButtonText}>{submitted?"Submitted":submitting?"Saving…":"Rate"}</Text>
-            </Pressable>
+          <View style={styles.completedStarsRow}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${value} star rating`} onPress={() => setRating(value)}>
+                <MaterialCommunityIcons name={value <= rating ? "star" : "star-outline"} size={35} color="#222222" />
+              </Pressable>
+            ))}
           </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <View style={styles.classDetailSection}>
-            <Text style={styles.classDetailSectionTitle}>Hosted by</Text>
-            <View style={styles.classDetailPersonRow}>
-              <Image source={{ uri: FIGMA_ASSETS.reservation.host }} style={styles.classDetailAvatar} resizeMode="cover" />
-              <Text style={styles.classDetailPersonNameFill}>{centre?.detailName || centre?.name || "Centre"}</Text>
-              {centre && centre.rating > 0 ? (
-                <View style={styles.confirmedRating}>
-                  <MaterialCommunityIcons name="star" size={16} color="#222222" />
-                  <Text style={styles.confirmedRatingText}>{centre.rating.toFixed(2)}</Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={styles.classDetailPersonRow}>
-              <Image source={{ uri: FIGMA_ASSETS.reservation.coach }} style={styles.classDetailAvatar} resizeMode="cover" />
-              <View style={styles.classDetailPersonCopy}>
-                <Text style={styles.classDetailPersonName}>Coach TBC</Text>
-                <Text style={styles.classDetailPersonRole}>Program Coach</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <View style={styles.classDetailSection}>
-            <Text style={styles.classDetailSectionTitle}>Booking for</Text>
-            <View style={styles.classDetailPersonRow}>
-              <Image source={{ uri: transaction.childImage }} style={styles.classDetailAvatar} resizeMode="cover" />
-              <Text style={styles.classDetailPersonNameFill}>{transaction.child}</Text>
-            </View>
-          </View>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <Text style={styles.classDetailFinePrint}>
-            <ZCareWord style={styles.reservationFineBrand} />{" "}helps protect your ClassZ booking by supporting class records, photos, coach feedback, and service-related issues under platform policy.{" "}
-            <Text style={styles.reservationLearnMore}>Learn More</Text>
-          </Text>
-
-          <View style={styles.transactionDetailDivider} />
-
-          <Text style={styles.classDetailFinePrint}>
-            You agreed to our <Text style={styles.reservationLink}>Cancellation Policy</Text>,{" "}
-            <Text style={styles.reservationLink}>Refund Policy</Text> and{" "}
-            <Text style={styles.reservationLink}>Terms and Conditions</Text>. Confirmed bookings are non-refundable, including sickness or absence. Direct centre arrangements may not be covered by <ZCareWord /> or ClassZ Passport.
-          </Text>
-      </ScrollView>
-      </KeyboardAvoidingView>
-
-      <View style={styles.classDetailBottomNav}>
-        {(["Home", "Search", "Schedule", "Analytics"] as const).map((screen) => (
-          <Pressable key={screen} style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen })}>
-            <Image
-              source={NAV_ICONS[screen]}
-              style={[styles.realTabIcon, { tintColor: screen === "Analytics" ? "#3BC8C4" : "#7A7A7A" }]}
-            />
+          <TextInput
+            style={styles.completedReviewInput}
+            placeholder={"(optional)"}
+            placeholderTextColor="#B0B0B0"
+            value={review}
+            onChangeText={setReview}
+            multiline
+          />
+          <Pressable
+            accessibilityRole="button"
+            style={styles.classDetailVerificationButton}
+            disabled={submitting || submitted || !enrollment || rating < 1}
+            onPress={async () => {
+              if (!enrollment || rating < 1) return
+              setSubmitting(true)
+              try {
+                await apiRequest("/student/reviews", { token, method: "POST", body: { enrollment_id: Number(enrollment.id), rating, body: review } })
+                setSubmitted(true)
+                Alert.alert("Thank you", "Your review has been saved.")
+              } catch (e) {
+                Alert.alert("Review", errorMessage(e))
+              } finally {
+                setSubmitting(false)
+              }
+            }}
+          >
+            <Text style={styles.classDetailVerificationText}>{submitted ? "Submitted" : submitting ? "Saving…" : "Rate"}</Text>
           </Pressable>
-        ))}
-        <Pressable style={styles.favouriteBottomNavItem} onPress={() => navigation.navigate("AppTabs", { screen: "Profile" })}>
-          <Image source={{ uri: FIGMA_ASSETS.reservation.coach }} style={styles.profileTabAvatar} resizeMode="cover" />
-        </Pressable>
-      </View>
-    </SafeAreaView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   )
 }
 
@@ -2138,9 +2225,11 @@ function ScheduleClassDetailScreen({
   route: { params: ScheduleClassDetailRouteParams }
   flowAppState: FlowAppState
 }) {
-  const { title, time, date, lesson, image, color, child, location, coach } = route.params
+  const { title, time, date, lesson, image, color, child, location, coach, afterAttendance } = route.params
   const centre = flowAppState.centres.find((item) => item.id === flowAppState.selectedCentreId) || null
   const bookingChild = flowAppState.students.find((item) => item.name === child) || selectedStudentOf(flowAppState)
+  const [rateScore, setRateScore] = useState(0)
+  const [rateNote, setRateNote] = useState("")
 
   return (
     <SafeAreaView style={styles.profileScreen} edges={["top", "bottom"]}>
@@ -2148,8 +2237,10 @@ function ScheduleClassDetailScreen({
       <ScrollView style={styles.page} contentContainerStyle={styles.classDetailContent} showsVerticalScrollIndicator={false}>
         <View style={styles.classDetailProgramCard}>
           <View style={styles.scheduleCardTimeRow}>
-            <View style={[styles.scheduleCardDot, { backgroundColor: color }]} />
-            <Text style={styles.classDetailTime}>{time} · {date}</Text>
+            <View style={[styles.scheduleCardDot, { borderColor: color }]} />
+            <Text style={styles.classDetailTime}>{time}</Text>
+            <View style={styles.figmaDot} />
+            <Text style={styles.classDetailTime}>{date}</Text>
           </View>
           <View style={styles.classDetailProgramRow}>
             <Image source={{ uri: image }} style={styles.classDetailProgramImage} resizeMode="cover" />
@@ -2164,9 +2255,39 @@ function ScheduleClassDetailScreen({
           </View>
         </View>
 
-        {route.params.enrollmentId&&<Pressable accessibilityRole="button" style={styles.classDetailVerificationButton} onPress={()=>navigation.navigate("CompletedClassDetailApp",{transactionId:"",enrollmentId:route.params.enrollmentId})}><Text style={styles.classDetailVerificationText}>Rate this program</Text></Pressable>}
+        {afterAttendance ? (
+          <View style={styles.classDetailVerification}>
+            <Text style={styles.classDetailVerificationHintStrong}>Rate this program</Text>
+            <Text style={styles.classDetailVerificationHint}>Share your feedback to help us improve future lessons</Text>
+            <View style={styles.completedStarsRow}>
+              {[1, 2, 3, 4, 5].map((value) => (
+                <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${value} star rating`} onPress={() => setRateScore(value)}>
+                  <MaterialCommunityIcons name={value <= rateScore ? "star" : "star-outline"} size={35} color="#222222" />
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              style={styles.completedReviewInput}
+              placeholder={"(optional)"}
+              placeholderTextColor="#B0B0B0"
+              value={rateNote}
+              onChangeText={setRateNote}
+              multiline
+            />
+            <Pressable
+              accessibilityRole="button"
+              style={styles.classDetailVerificationButton}
+              onPress={() => navigation.navigate("CompletedClassDetailApp", { transactionId: "", enrollmentId: route.params.enrollmentId })}
+            >
+              <Text style={styles.classDetailVerificationText}>Rate</Text>
+            </Pressable>
+          </View>
+        ) : (
         <View style={styles.classDetailVerification}>
-          <Text style={styles.classDetailVerificationHint}>Share this code or QR with your child to check in</Text>
+          <Text style={styles.classDetailVerificationHint}>
+            <Text style={styles.classDetailVerificationHintStrong}>Share this code or QR</Text>
+            {" with your child to check in"}
+          </Text>
           <Pressable
             accessibilityRole="button"
             style={styles.classDetailVerificationButton}
@@ -2175,6 +2296,7 @@ function ScheduleClassDetailScreen({
             <Text style={styles.classDetailVerificationText}>Verification code</Text>
           </Pressable>
         </View>
+        )}
 
         <View style={styles.reservationDivider} />
 
@@ -2272,7 +2394,7 @@ function VerificationCodeScreen({
       <ScrollView style={styles.page} contentContainerStyle={styles.verificationContent} showsVerticalScrollIndicator={false}>
         <View style={styles.verificationProgramCard}>
           <View style={styles.scheduleCardTimeRow}>
-            <View style={[styles.scheduleCardDot, { backgroundColor: params.color }]} />
+            <View style={[styles.scheduleCardDot, { borderColor: params.color }]} />
             <Text style={styles.classDetailTime}>{params.time} · {params.date}</Text>
           </View>
           <View style={styles.classDetailProgramRow}>
@@ -2377,11 +2499,11 @@ function AttendanceConfirmedScreen({
 
         <View style={styles.confirmedDivider} />
 
-        <Text style={styles.attendanceTitle}>Attendance has been confirmed{"\n"}successfully!</Text>
+        <Text style={styles.attendanceTitle}>Attendance has been confirmed successfully!</Text>
 
         <View style={styles.verificationProgramCard}>
           <View style={styles.scheduleCardTimeRow}>
-            <View style={[styles.scheduleCardDot, { backgroundColor: params.color }]} />
+            <View style={[styles.scheduleCardDot, { borderColor: params.color }]} />
             <Text style={styles.classDetailTime}>{params.time} · {params.date}</Text>
           </View>
           <View style={styles.classDetailProgramRow}>
@@ -2464,11 +2586,11 @@ function AnalyticsChildIdentity({ flowAppState, showLevel }: { flowAppState: Flo
     <View style={styles.analyticsChildIdentity}>
       <Image source={{ uri: child.image }} style={styles.analyticsChildAvatar} resizeMode="cover" />
       <View style={styles.analyticsChildCopy}>
-        <Text style={styles.analyticsChildName}>{selectedStudent.name}</Text>
+        <Text style={styles.analyticsChildName}>{selectedStudent.name || "Child"}</Text>
         <View style={styles.analyticsChildMetaRow}>
-          <MaterialCommunityIcons name="gender-male" size={14} color="#0ABAB5" />
-          <Text style={styles.analyticsChildMeta}>Age {child.age}</Text>
-          {showLevel ? (
+          <MaterialCommunityIcons name="gender-male" size={16} color="#5E5E5E" />
+          <Text style={styles.analyticsChildMeta}>Age {child.age || "—"}</Text>
+          {showLevel && child.level ? (
             <View style={styles.analyticsLevelBadge}>
               <Text style={styles.analyticsLevelText}>{child.level}</Text>
             </View>
@@ -2634,12 +2756,7 @@ function AnalyticsDashboardScreen({
   const art = DASHBOARD_ART[mode]
   const copy = DASHBOARD_COPY[mode]
   const { learning } = useAccountData()
-  const selectedStudent = selectedStudentOf(flowAppState)
-  const firstName = selectedStudent.name.split(" ")[0] || "Your child"
   const lessons = (learning?.lessons || []).filter((lesson) => !lesson.kind || lesson.kind === mode)
-  const summary = lessons.length
-    ? `${firstName} has ${lessons.length} ${mode} program${lessons.length === 1 ? "" : "s"} with learning records from ClassZ centres.`
-    : "Learning records from your centres will show up here. Nothing has been published for this child yet."
   const recordCount = lessons.reduce((sum, lesson) => sum + (lesson.record_count || 0), 0)
 
   return (
@@ -2657,45 +2774,40 @@ function AnalyticsDashboardScreen({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Overall Learning Picture"
+          accessibilityLabel={isAcademic ? "Overall Learning Picture" : "Activity Snapshot"}
           style={styles.dashboardPictureCard}
           onPress={() => {
             navigation.navigate("ActivityLearningPictureApp",{kind:mode})
           }}
         >
+          <Image source={art.hero} style={styles.dashboardPictureBackdrop} resizeMode="cover" />
           <View style={styles.dashboardPictureHeader}>
-            <View style={styles.dashboardPictureHeaderCopy}>
-              <Text style={styles.dashboardPictureTitle}>Overall Learning Picture</Text>
-              {lessons.length > 0 ? (
-              <View style={[styles.dashboardBadge, copy.badgeStyle === "amber" ? styles.dashboardBadgeAmber : styles.dashboardBadgeTeal]}>
-                <Text style={[styles.dashboardBadgeText, copy.badgeStyle === "amber" ? styles.dashboardBadgeTextAmber : styles.dashboardBadgeTextTeal]}>
-                  {recordCount>=6?"Consistent pattern":recordCount>=3?"Emerging companion":"More observations needed"}
+            <Text style={styles.dashboardPictureTitle}>{isAcademic ? "Overall Learning Picture" : "Activity Snapshot"}</Text>
+            {recordCount > 0 ? (
+              <View style={styles.dashboardPatternBadge}>
+                <Text style={styles.dashboardPatternText}>
+                  {recordCount >= 6 ? "Consistent pattern" : recordCount >= 3 ? "Emerging companion" : "More observations needed"}
                 </Text>
               </View>
             ) : null}
-            </View>
-            <Image source={art.hero} style={styles.dashboardPictureHero} resizeMode="contain" />
           </View>
-          <Text style={styles.dashboardPictureText}>{summary}</Text>
-          {lessons.length === 0 ? (
-            <Text style={styles.dashboardPictureUnlock}>More detail appears when your centre publishes learning records.</Text>
-          ) : null}
+          <Text style={styles.dashboardPictureText}>
+            {lessons.length > 0
+              ? `${recordCount} published ${mode} record${recordCount === 1 ? "" : "s"}.`
+              : "Nothing has been published for this child yet."}
+          </Text>
         </Pressable>
 
         <View style={styles.analyticsMetricRow}>
           <View style={styles.dashboardMetricCard}>
-            <View style={styles.dashboardMetricValueRow}>
-              <Image source={art.recordIcon} style={styles.dashboardMetricIcon} resizeMode="contain" />
-              <Text style={styles.dashboardMetricValue}>{recordCount}</Text>
-            </View>
+            <Feather name="folder" size={16} color="#FFFFFF" />
             <Text style={styles.dashboardMetricLabel}>{copy.recordLabel}</Text>
+            <Text style={styles.dashboardMetricValue}>{recordCount}</Text>
           </View>
           <View style={styles.dashboardMetricCard}>
-            <View style={styles.dashboardMetricValueRow}>
-              <Image source={art.programIcon} style={styles.dashboardMetricIcon} resizeMode="contain" />
-              <Text style={styles.dashboardMetricValue}>{lessons.length}</Text>
-            </View>
+            <Feather name="folder" size={16} color="#FFFFFF" />
             <Text style={styles.dashboardMetricLabel}>{copy.programLabel}</Text>
+            <Text style={styles.dashboardMetricValue}>{lessons.length}</Text>
           </View>
         </View>
 
@@ -2705,17 +2817,15 @@ function AnalyticsDashboardScreen({
           style={styles.dashboardRecordCard}
           onPress={() => navigation.navigate(isAcademic ? "AcademicRecordApp" : "ActivityRecordApp")}
         >
-          <View style={styles.dashboardRecordHeader}>
-            <Text style={styles.dashboardRecordTitle}>{copy.recordTitle}</Text>
-            <Image source={art.records} style={styles.dashboardRecordArt} resizeMode="contain" />
-          </View>
+          <Image source={art.records} style={styles.dashboardBannerImage} resizeMode="cover" />
+          <Text style={styles.dashboardBannerTitle}>{copy.recordTitle}</Text>
           <View style={styles.dashboardRecordRows}>
             {lessons.length === 0 ? (
-              <Text style={styles.dashboardRecordDate}>No records yet.</Text>
-            ) : lessons.slice(0, 6).map((row) => (
+              <Text style={styles.dashboardBannerEmpty}>No records yet.</Text>
+            ) : lessons.slice(0, 3).map((row) => (
               <View key={row.id} style={styles.dashboardRecordRow}>
                 <Text style={styles.dashboardRecordName} numberOfLines={1}>{row.title}</Text>
-                <Text style={styles.dashboardRecordDate}>{row.latest_at ? formatScheduleDate(row.latest_at) : row.center_name || ""}</Text>
+                <Text style={styles.dashboardRecordDate}>{row.latest_at ? `Updated ${formatScheduleDate(row.latest_at)}` : ""}</Text>
               </View>
             ))}
           </View>
@@ -2727,7 +2837,7 @@ function AnalyticsDashboardScreen({
           style={styles.dashboardActionCard}
           onPress={() => navigation.navigate(isAcademic ? "WorkSamplesApp" : "MomentsApp")}
         >
-          <Image source={art.action} style={styles.dashboardActionArt} resizeMode="contain" />
+          <Image source={art.action} style={styles.dashboardBannerImage} resizeMode="cover" />
           <Text style={styles.dashboardActionTitle}>{copy.actionTitle}</Text>
         </Pressable>
       </ScrollView>
@@ -2764,18 +2874,16 @@ function ActivityLearningPictureScreen({ navigation, route, flowAppState }: { na
       <ScrollView style={styles.page} contentContainerStyle={styles.analyticsDashboardContent} showsVerticalScrollIndicator={false}>
         <AnalyticsChildIdentity flowAppState={flowAppState} showLevel />
         <View style={styles.dashboardPictureCard}>
+          <Image source={DASHBOARD_ART.activity.hero} style={styles.dashboardPictureBackdrop} resizeMode="cover" />
           <View style={styles.dashboardPictureHeader}>
-            <View style={styles.dashboardPictureHeaderCopy}>
-              <Text style={styles.dashboardPictureTitle}>Overall Learning Picture</Text>
-              {learning?.companion?.primary_companion ? (
-                <View style={[styles.dashboardBadge, styles.dashboardBadgeAmber]}>
-                  <Text style={[styles.dashboardBadgeText, styles.dashboardBadgeTextAmber]}>{learning.companion.primary_companion}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Image source={DASHBOARD_ART.activity.hero} style={styles.dashboardPictureHero} resizeMode="contain" />
+            <Text style={styles.dashboardPictureTitle}>Overall Learning Picture</Text>
+            {learning?.companion?.primary_companion ? (
+              <View style={styles.dashboardPatternBadge}>
+                <Text style={styles.dashboardPatternText}>{learning.companion.primary_companion}</Text>
+              </View>
+            ) : null}
           </View>
-          <Text style={styles.dashboardPictureText}>{summary}</Text>
+          <Text style={styles.dashboardPictureText}>{insightSections.length === 0 ? "Nothing has been published for this child yet." : summary}</Text>
         </View>
         {insightSections.length === 0 ? (
           <Text style={styles.programListEmpty}>No cross-program insights yet.</Text>
@@ -3416,7 +3524,7 @@ function ChildProfileScreen({
                     {child.level}
                   </Text>
                 </View>
-                <Text style={styles.childProfileYearValue}>{child.years}</Text>
+                <Text style={styles.childProfileYearValue}>{child.years > 0 ? child.years : "—"}</Text>
                 <Text style={styles.childProfileYearLabel}>Years on ClassZ</Text>
                 <View style={styles.childCardDivider} />
                 <View style={styles.childSchoolRow}>
@@ -3476,6 +3584,7 @@ function ChildDetailsScreen({
   const [saving, setSaving] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [deleteWarningOpen, setDeleteWarningOpen] = useState(false)
+  const [editingSchool, setEditingSchool] = useState(false)
 
   useEffect(() => {
     setFullName(child.name)
@@ -3533,12 +3642,22 @@ function ChildDetailsScreen({
               <Text style={styles.childSchoolMark}>z.</Text>
               school
             </Text>
-            <Text style={styles.childDetailsConnected}>{school.trim() ? "connected" : "not connected"}</Text>
+            <Text style={[styles.childDetailsConnected, school.trim() ? styles.childDetailsConnectedOn : null]}>{school.trim() ? "connected" : "not connected"}</Text>
           </View>
-          <View style={styles.personalField}>
-            <Text style={styles.personalFieldLabel}>School</Text>
-            <TextInput style={styles.personalFieldInput} value={school} onChangeText={setSchool} />
+          <View style={styles.addChildSchoolRow}>
+            <View style={styles.addChildSchoolLogo} />
+            {school.trim() ? (
+              <Text style={styles.addChildSchoolText}>{school.trim()}</Text>
+            ) : (
+              <Text style={styles.addChildSchoolText}>Not connected</Text>
+            )}
+            <Pressable accessibilityRole="button" onPress={() => setEditingSchool((value) => !value)}>
+              <Text style={styles.childDetailsEdit}>{school.trim() ? "Edit" : "Connect"}</Text>
+            </Pressable>
           </View>
+          {editingSchool ? (
+            <TextInput style={styles.personalFieldInput} value={school} onChangeText={setSchool} placeholder="School name" placeholderTextColor="#B0B0B0" />
+          ) : null}
 
           <View style={styles.childDetailsDivider} />
 
@@ -3695,16 +3814,18 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
           <TextInput style={styles.addChildField} value={fullName} onChangeText={setFullName} placeholder="Full name" placeholderTextColor="#B5B5B5" />
           <TextInput style={styles.addChildField} value={idCard} onChangeText={setIdCard} placeholder="ID card number" placeholderTextColor="#B5B5B5" autoCapitalize="characters" />
           <View style={styles.addChildBirthdayField}>
-            <Text style={styles.addChildBirthdayLabel}>Birthday</Text>
-            <TextInput
-              style={styles.addChildBirthdayInput}
-              value={birthday}
-              onChangeText={setBirthday}
-              placeholder="DD/MM/YYYY"
-              placeholderTextColor="#B5B5B5"
-              keyboardType="numbers-and-punctuation"
-            />
-            <Text style={styles.addChildBirthdayHint}>Format: DD/MM/YYYY  ·  e.g. 02/10/2010</Text>
+            <View style={styles.addChildBirthdayCopy}>
+              <Text style={styles.addChildBirthdayLabel}>Birthday</Text>
+              <TextInput
+                style={styles.addChildBirthdayInput}
+                value={birthday}
+                onChangeText={setBirthday}
+                placeholder="(dd/mm/yyyy)"
+                placeholderTextColor="#B0B0B0"
+                keyboardType="numbers-and-punctuation"
+              />
+            </View>
+            <Feather name="calendar" size={22} color="#222222" />
           </View>
           <View style={styles.personalPhoneField}>
             <Pressable style={styles.personalCountryField}>
@@ -3715,7 +3836,10 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
               </View>
             </Pressable>
             <View style={styles.personalPhoneDivider} />
-            <TextInput style={styles.addChildPhoneInput} value={phone} onChangeText={setPhone} placeholder="Phone" placeholderTextColor="#B5B5B5" keyboardType="phone-pad" />
+            <View style={styles.addChildBirthdayCopy}>
+              <Text style={styles.addChildBirthdayLabel}>Emergency contact</Text>
+              <TextInput style={styles.addChildPhoneInput} value={phone} onChangeText={setPhone} placeholder="Phone number" placeholderTextColor="#B0B0B0" keyboardType="phone-pad" />
+            </View>
           </View>
 
           <Text style={styles.childDetailsSchoolTitle}>
@@ -3724,8 +3848,8 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
           </Text>
           <View style={styles.addChildSchoolRow}>
             <View style={styles.addChildSchoolLogo} />
-            <Text style={styles.addChildSchoolText}>Connect a school</Text>
-            <Feather name="chevron-right" size={19} color="#777777" />
+            <Text style={styles.addChildSchoolText}>Not connected</Text>
+            <Text style={styles.childDetailsEdit}>Connect</Text>
           </View>
 
           <Text style={styles.childDetailsSectionTitle}>Special Education Need (SEN)</Text>
@@ -3793,7 +3917,7 @@ function AddChildProfileScreen({ navigation, session }: { navigation: any; sessi
               }
             }}
           >
-            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.profileFlowPrimaryText}>Save</Text>}
+            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.profileFlowPrimaryText}>Add</Text>}
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -3814,7 +3938,9 @@ function FavouriteScreen({
   const cards: {
     key: string
     title: string
-    meta: string
+    price: number
+    rating: number
+    location: string
     image?: string | null
     sen: boolean
     type: "centre" | "course"
@@ -3823,7 +3949,9 @@ function FavouriteScreen({
   }[] = favourites.flatMap((item): {
     key: string
     title: string
-    meta: string
+    price: number
+    rating: number
+    location: string
     image?: string | null
     sen: boolean
     type: "centre" | "course"
@@ -3833,17 +3961,20 @@ function FavouriteScreen({
     if (item.item_type === "centre") {
       const centre = flowAppState.centres.find((row) => row.id === String(item.item_id))
       if (!centre) return []
-      return [{ key: `centre-${centre.id}`, title: centre.name, meta: centre.location, image: centre.imageUrl, sen: centre.supportsSen, type: "centre" as const, id: item.item_id, centreId: centre.id }]
+      return [{ key: `centre-${centre.id}`, title: centre.name, price: centre.priceFrom, rating: centre.rating, location: centre.location, image: centre.imageUrl, sen: centre.supportsSen, type: "centre" as const, id: item.item_id, centreId: centre.id }]
     }
     const program = flowAppState.programs.find((row) => row.id === String(item.item_id))
     if (!program) return []
-    return [{ key: `course-${program.id}`, title: program.title, meta: program.location, image: program.imageUrl, sen: false, type: "course" as const, id: item.item_id, centreId: program.centreId || "" }]
+    return [{ key: `course-${program.id}`, title: program.title, price: program.price, rating: 0, location: program.location, image: program.imageUrl, sen: false, type: "course" as const, id: item.item_id, centreId: program.centreId || "" }]
   })
 
   return (
     <SafeAreaView style={styles.profileScreen} edges={["top", "bottom"]}>
       <ProfileFlowHeader navigation={navigation} title="Favourite" />
       <ScrollView style={styles.page} contentContainerStyle={styles.favouriteContent} showsVerticalScrollIndicator={false}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Filter" style={styles.searchFilterButton}>
+          <Text style={styles.favouriteFilter}>Filter</Text>
+        </Pressable>
         {!favouritesAvailable ? (
           <Text style={styles.programListEmpty}>Saving favourites isn't available yet.</Text>
         ) : cards.length === 0 ? (
@@ -3883,8 +4014,27 @@ function FavouriteScreen({
               </Pressable>
             </View>
             <View style={styles.favouriteCardBody}>
-              <Text style={styles.favouriteCardTitle}>{card.title}</Text>
-              <Text style={styles.favouriteMeta}>{card.meta}</Text>
+              <View style={styles.favouriteTitleRow}>
+                <Text style={styles.favouriteCardTitle} numberOfLines={1}>{card.title}</Text>
+                {card.rating > 0 ? (
+                  <View style={styles.favouriteRatingRow}>
+                    <MaterialCommunityIcons name="star" size={16} color="#222222" />
+                    <Text style={styles.favouriteRating}>{card.rating.toFixed(2)}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View style={styles.favouriteMetaRow}>
+                <Text style={styles.favouriteMeta}>
+                  <Text style={styles.favouritePrice}>${card.price}</Text>
+                  {" lesson"}
+                </Text>
+                {card.location ? (
+                  <>
+                    <View style={styles.figmaDot} />
+                    <Text style={styles.favouriteLocation}>{card.location}</Text>
+                  </>
+                ) : null}
+              </View>
             </View>
           </Pressable>
         ))}
@@ -3979,7 +4129,7 @@ function ReservationAppScreen({
         <View style={styles.reservationCard}>
           <View style={styles.reservationProgramRow}>
             <Image
-              source={{ uri: FIGMA_ASSETS.reservation.program }}
+              source={active.imageUrl ? { uri: active.imageUrl } : { uri: FIGMA_ASSETS.reservation.program }}
               style={styles.reservationProgramImage}
               resizeMode="cover"
             />
@@ -3998,9 +4148,11 @@ function ReservationAppScreen({
         </View>
 
         <View style={styles.reservationCard}>
-          <Text style={styles.reservationDateTitle}>
-            {lessonCount} lessons · {schedule.dateRange}
-          </Text>
+          <View style={styles.reservationDatesTitle}>
+            <Text style={styles.reservationDateCount}>{lessonCount} lessons</Text>
+            <View style={styles.figmaDot} />
+            <Text style={styles.reservationDateRange}>{schedule.dateRange}</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={datesExpanded ? "Hide full dates" : "Show full dates"}
@@ -4011,12 +4163,7 @@ function ReservationAppScreen({
             <Text style={styles.reservationDatesToggleText}>Hide full dates</Text>
             <Feather name={datesExpanded ? "chevron-up" : "chevron-down"} size={16} color="#8A8A8A" />
           </Pressable>
-          {datesExpanded ? (
-            <View style={styles.classOptionLessonList}>
-              <Text style={styles.reservationLessonHeading}>Lesson dates</Text>
-              <LessonDateRows dates={schedule.lessonDates} />
-            </View>
-          ) : null}
+          {datesExpanded ? <LessonDateRows dates={schedule.lessonDates} /> : null}
         </View>
 
         <View style={styles.reservationDivider} />
@@ -4076,7 +4223,12 @@ function ReservationAppScreen({
             <Text style={styles.reservationSwitch}>Add</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Promote code" hitSlop={8} onPress={() => navigation.navigate("PromoteCodeApp")}>
-            <Text style={styles.reservationPromote}>{appliedPromoteCode || "Promote code"}</Text>
+            <View style={styles.reservationCouponRow}>
+              {appliedPromoteCode ? <MaterialCommunityIcons name="check-circle-outline" size={16} color="#0ABAB5" /> : null}
+              <Text style={[styles.reservationPromote, appliedPromoteCode ? styles.reservationCouponCode : null]}>
+                {appliedPromoteCode || "Promote code"}
+              </Text>
+            </View>
           </Pressable>
         </View>
 
@@ -4091,7 +4243,9 @@ function ReservationAppScreen({
             <Text style={styles.reservationPriceUnit}> lesson</Text>
           </Text>
           <Text style={styles.reservationScheduleMeta}>
-            {lessonCount} lessons · {schedule.dateRange}
+            <Text style={styles.reservationScheduleCount}>{lessonCount} lessons</Text>
+            {"  ·  "}
+            {schedule.dateRange}
           </Text>
           <View style={styles.reservationAttendeeRow}>
             <View style={styles.classOptionAvatarStack}>
@@ -4379,7 +4533,7 @@ function SelectChildScreen({
                       {child.level}
                     </Text>
                   </View>
-                  <Text style={styles.childCardYearValue}>{child.years}</Text>
+                  <Text style={styles.childCardYearValue}>{child.years > 0 ? child.years : "—"}</Text>
                   <Text style={styles.childCardYearLabel}>Years on ClassZ</Text>
                   <View style={styles.childCardDivider} />
                   <View style={styles.childSchoolRow}>
@@ -4433,7 +4587,7 @@ function PromoteCodeScreen({
   setFlowAppState: React.Dispatch<React.SetStateAction<FlowAppState>>
 }) {
   const [code, setCode] = useState("")
-  const [termsOpen, setTermsOpen] = useState(false)
+  const [termsCoupon, setTermsCoupon] = useState<ApiCoupon | null>(null)
   const [coupons, setCoupons] = useState<ApiCoupon[]>([])
   const [available, setAvailable] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -4514,15 +4668,20 @@ function PromoteCodeScreen({
           const amount = coupon.amount != null && coupon.amount !== "" ? String(coupon.amount) : ""
           return (
             <View key={String(coupon.id || coupon.code)} style={styles.promoteCard}>
-              <View style={styles.promoteCardHeader}>
-                <Text style={styles.promoteOffer}>{amount ? `${amount} off` : label}</Text>
-                {coupon.expires_at ? <Text style={styles.promoteExpiry}>Until {formatScheduleDate(coupon.expires_at)}</Text> : null}
-              </View>
+                <View style={styles.promoteCardHeader}>
+                  <View style={styles.promoteOfferRow}>
+                    <View style={styles.promoteTicketIcon}>
+                      <MaterialCommunityIcons name="ticket-percent" size={12} color="#FFFFFF" />
+                    </View>
+                    <Text style={styles.promoteOffer}>{amount ? `$${amount} OFF` : label}</Text>
+                  </View>
+                  {coupon.expires_at ? <Text style={styles.promoteExpiry}>Until {formatScheduleDate(coupon.expires_at)}</Text> : null}
+                </View>
               <View style={styles.promoteCardBody}>
                 <View style={styles.promoteCardCopy}>
                   {coupon.min_spend != null && coupon.min_spend !== "" ? <Text style={styles.promoteSpend}>Min. spend ${coupon.min_spend}</Text> : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Coupon terms" style={styles.promoteCentresRow} onPress={() => setTermsOpen(true)}>
-                    <Text style={styles.promoteCentres}>Terms of use</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Coupon terms" style={styles.promoteCentresRow} onPress={() => setTermsCoupon(coupon)}>
+                    <Text style={styles.promoteCentres}>Selected centres only</Text>
                     <Feather name="chevron-down" size={14} color="#8A8A8A" />
                   </Pressable>
                 </View>
@@ -4536,14 +4695,29 @@ function PromoteCodeScreen({
           )
         })}
       </ScrollView>
-      <Modal visible={termsOpen} transparent animationType="slide" onRequestClose={() => setTermsOpen(false)}>
+      <Modal visible={termsCoupon != null} transparent animationType="slide" onRequestClose={() => setTermsCoupon(null)}>
         <View style={styles.promoteSheetRoot}>
-          <Pressable accessibilityLabel="Close terms" style={styles.promoteSheetBackdrop} onPress={() => setTermsOpen(false)} />
+          <Pressable accessibilityLabel="Close terms" style={styles.promoteSheetBackdrop} onPress={() => setTermsCoupon(null)} />
           <View style={styles.promoteSheet}>
-            <Pressable accessibilityLabel="Close" hitSlop={8} style={styles.promoteSheetClose} onPress={() => setTermsOpen(false)}>
+            <Pressable accessibilityLabel="Close" hitSlop={8} style={styles.promoteSheetClose} onPress={() => setTermsCoupon(null)}>
               <Feather name="x" size={16} color="#777777" />
             </Pressable>
             <Text style={styles.promoteSheetTitle}>Terms of use</Text>
+            <View style={styles.promoteOfferRow}>
+              <View style={styles.promoteTicketIcon}>
+                <MaterialCommunityIcons name="ticket-percent" size={12} color="#FFFFFF" />
+              </View>
+              <Text style={styles.promoteOffer}>
+                {termsCoupon?.amount != null && termsCoupon.amount !== "" ? `$${termsCoupon.amount} OFF` : (termsCoupon?.title || termsCoupon?.code || "Coupon")}
+              </Text>
+            </View>
+            {termsCoupon?.min_spend != null && termsCoupon.min_spend !== "" ? (
+              <Text style={styles.promoteSpend}>Min. spend ${termsCoupon.min_spend}</Text>
+            ) : null}
+            <Text style={styles.promoteCentres}>Selected centres only</Text>
+            {termsCoupon?.expires_at ? (
+              <Text style={styles.promoteExpiry}>Expires on {formatScheduleDate(termsCoupon.expires_at)}</Text>
+            ) : null}
             <View style={styles.promoteTerms}>
               {PROMOTE_TERMS.map((term) => (
                 <View key={term} style={styles.promoteTermRow}>
@@ -4552,7 +4726,7 @@ function PromoteCodeScreen({
                 </View>
               ))}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Got it" style={styles.reservationReserveButton} onPress={() => setTermsOpen(false)}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Got it" style={styles.reservationReserveButton} onPress={() => setTermsCoupon(null)}>
               <Text style={styles.reservationReserveButtonText}>Got it</Text>
             </Pressable>
           </View>
@@ -4773,7 +4947,8 @@ function InboxAppScreen({
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <ProfileFlowHeader navigation={navigation} title={showArchived ? t.archived : t.title} />
       <ScrollView style={styles.page} contentContainerStyle={styles.inboxPageContent}>
         {!showArchived && archivedThreads.length > 0 ? (
           <Pressable style={styles.inboxArchivedRow} onPress={() => setShowArchived(true)}>
@@ -4824,9 +4999,10 @@ function InboxAppScreen({
                   navigation.navigate("InboxMessageApp", { threadId: thread.id })
                 }}
               >
-                <View style={styles.inboxThreadAvatar}>
-                  <Text style={styles.inboxThreadAvatarText}>Z</Text>
-                </View>
+                <Image
+                  source={{ uri: thread.image || FIGMA_ASSETS.reservation.host }}
+                  style={styles.inboxThreadAvatar}
+                />
                 <View style={styles.inboxThreadBody}>
                   <View style={styles.inboxThreadTitleRow}>
                     <Text
@@ -4971,7 +5147,7 @@ function InboxMessageAppScreen({
   )
 }
 
-function NotificationAppScreen({ locale }: { locale: AppLocale }) {
+function NotificationAppScreen({ navigation, locale }: { navigation: any; locale: AppLocale }) {
   const t = tNotification(locale)
   const { notifications, classNotices, readIds,markRead:persistRead } = useAccountData()
   const items = getNotificationsLatestFirst(
@@ -4990,10 +5166,11 @@ function NotificationAppScreen({ locale }: { locale: AppLocale }) {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <ProfileFlowHeader navigation={navigation} title={t.title} />
       <ScrollView style={styles.page} contentContainerStyle={styles.notificationPageContent}>
         {items.length === 0 ? (
-          <Text style={styles.cardMeta}>{t.empty}</Text>
+          <Text style={styles.programListEmpty}>{t.empty}</Text>
         ) : (
           items.map((item, idx) => (
             <Pressable key={item.id} onPress={() => markRead(item.id)} style={styles.notificationItem}>
@@ -5001,9 +5178,7 @@ function NotificationAppScreen({ locale }: { locale: AppLocale }) {
                 {categoryLabel(item)}
               </Text>
               <View style={styles.notificationSenderRow}>
-                <View style={styles.notificationAvatar}>
-                  <Text style={styles.notificationAvatarText}>Z</Text>
-                </View>
+                <Image source={{ uri: FIGMA_ASSETS.reservation.host }} style={styles.notificationAvatar} />
                 <Text
                   style={[styles.notificationCentre, item.unread ? styles.notificationTextUnread : null]}
                   numberOfLines={1}
@@ -5933,7 +6108,7 @@ export default function App() {
             <Stack.Screen name="CompanionApp" options={{ headerShown: false }}>
               {(props) => <LearningCompanionScreen {...props} childName={selectedStudentOf(flowAppState).name} />}
             </Stack.Screen>
-            <Stack.Screen name="InboxApp" options={{ title: tInbox(locale).title }}>
+            <Stack.Screen name="InboxApp" options={{ headerShown: false }}>
               {(props) => <InboxAppScreen {...props} locale={locale} />}
             </Stack.Screen>
             <Stack.Screen
@@ -5942,11 +6117,8 @@ export default function App() {
             >
               {(props) => <InboxMessageAppScreen {...props} locale={locale} />}
             </Stack.Screen>
-            <Stack.Screen
-              name="NotificationApp"
-              options={{ title: tNotification(locale).title }}
-            >
-              {() => <NotificationAppScreen locale={locale} />}
+            <Stack.Screen name="NotificationApp" options={{ headerShown: false }}>
+              {(props) => <NotificationAppScreen {...props} locale={locale} />}
             </Stack.Screen>
             <Stack.Screen name="FigmaFlowLibrary" component={FigmaFlowLibraryScreen} options={{ title: "Figma Flow Library" }} />
             <Stack.Screen name="FigmaFlowDetail" component={FigmaFlowDetailScreen} options={{ title: "Flow Detail" }} />
@@ -5985,37 +6157,28 @@ const styles = StyleSheet.create({
   pageContent: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 24, gap: 16 },
   familyPageContent: { paddingHorizontal: 16, gap: 20 },
   familySectionTitle: { fontSize: 22, fontWeight: "600", color: "#000000" },
-  notificationPageContent: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 0 },
-  notificationItem: { paddingVertical: 14, gap: 4 },
+  notificationPageContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 20 },
+  notificationItem: { gap: 4 },
   notificationCategory: {
-    fontSize: FONT.caption,
+    fontSize: 12,
     fontWeight: "400",
     color: "#222222",
     letterSpacing: 0.75,
   },
   notificationSenderRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  notificationAvatar: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: "#F4AE00",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  notificationAvatarText: { fontSize: 9, fontWeight: "800", color: "#5C3A00" },
-  notificationCentre: { flex: 1, fontSize: FONT.caption, fontWeight: "400", color: "#222222" },
-  notificationNote: { fontSize: FONT.body, fontWeight: "400", color: "#222222", lineHeight: 20 },
-  notificationMetaRow: { flexDirection: "row", gap: 10, marginTop: 2 },
-  notificationMeta: { fontSize: FONT.micro, fontWeight: "400", color: "#5E5E5E" },
-  notificationTextUnread: { fontWeight: "700" },
+  notificationAvatar: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#E5E7EB" },
+  notificationCentre: { flex: 1, fontSize: 12, fontWeight: "400", color: "#222222" },
+  notificationNote: { fontSize: 14, fontWeight: "400", color: "#222222", lineHeight: 18 },
+  notificationMetaRow: { flexDirection: "row", gap: 10 },
+  notificationMeta: { fontSize: 10, fontWeight: "400", color: "#5E5E5E" },
+  notificationTextUnread: { fontWeight: "600" },
   notificationDivider: {
-    marginTop: 14,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: "#E5E7EB",
-    marginLeft: 8,
+    backgroundColor: "#E6E6E6",
+    marginHorizontal: 8,
   },
   inboxPageContent: { paddingTop: 8, paddingBottom: 24 },
-  inboxSearchPad: { paddingHorizontal: 24, marginBottom: 8 },
+  inboxSearchPad: { paddingHorizontal: 16, marginBottom: 16 },
   inboxArchivedRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -6046,9 +6209,10 @@ const styles = StyleSheet.create({
   inboxThreadRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
+    gap: 20,
+    minHeight: 60,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
     position: "relative",
     backgroundColor: "#fff",
   },
@@ -6056,21 +6220,18 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#F4AE00",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: "#E5E7EB",
   },
-  inboxThreadAvatarText: { fontSize: 18, fontWeight: "800", color: "#5C3A00" },
   inboxThreadBody: { flex: 1, gap: 4 },
   inboxThreadTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  inboxThreadCentre: { flex: 1, fontSize: FONT.caption, fontWeight: "400", color: "#222222" },
-  inboxThreadPreview: { fontSize: FONT.body, fontWeight: "400", color: "#222222" },
+  inboxThreadCentre: { flex: 1, fontSize: 12, fontWeight: "400", color: "#222222" },
+  inboxThreadPreview: { fontSize: 14, fontWeight: "400", color: "#222222" },
   inboxThreadMetaRow: { flexDirection: "row", gap: 10 },
-  inboxThreadMeta: { fontSize: FONT.micro, color: "#5E5E5E" },
-  inboxUnreadText: { fontWeight: "700" },
+  inboxThreadMeta: { fontSize: 10, color: "#5E5E5E" },
+  inboxUnreadText: { fontWeight: "600" },
   inboxDivider: {
     position: "absolute",
-    left: 100,
+    left: 24,
     right: 24,
     bottom: 0,
     height: StyleSheet.hairlineWidth,
@@ -6111,9 +6272,9 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   inboxMessageHeaderCopy: { flex: 1, alignItems: "flex-start", justifyContent: "center" },
-  inboxMessageHeaderTitle: { fontSize: FONT.body, lineHeight: 17, fontWeight: "500", color: "#222222" },
-  inboxMessageHeaderSpacer: { width: 40, height: 40 },
-  inboxResponseTime: { marginTop: 4, fontSize: FONT.micro, color: "#8A8A8A" },
+  inboxMessageHeaderTitle: { fontSize: 16, lineHeight: 20, fontWeight: "400", color: "#000000" },
+  inboxMessageHeaderSpacer: { width: 0, height: 0 },
+  inboxResponseTime: { marginTop: 2, paddingLeft: 32, fontSize: 10, color: "#7A7A7A" },
   inboxChatContent: {
     width: "100%",
     maxWidth: 520,
@@ -6130,34 +6291,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  inboxTodayBadgeText: { fontSize: FONT.micro, fontWeight: "600", color: "#555555" },
-  inboxBubbleRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  inboxTodayBadgeText: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  inboxBubbleRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   inboxBubbleRowMine: { justifyContent: "flex-end" },
-  inboxChatAvatarImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#E5E7EB" },
-  inboxBubbleCol: { maxWidth: "74%", gap: 4 },
+  inboxChatAvatarImage: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#E5E7EB" },
+  inboxBubbleCol: { width: 268, maxWidth: "74%", gap: 4 },
   inboxBubbleColMine: { alignItems: "flex-end" },
   inboxBubble: {
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "#FFFFFF",
   },
   inboxBubbleCentre: {
     backgroundColor: "#F5F5F5",
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderBottomRightRadius: 12,
-    borderBottomLeftRadius: 4,
+    borderBottomLeftRadius: 0,
   },
   inboxBubbleMine: {
     backgroundColor: "#222222",
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 4,
+    borderBottomRightRadius: 0,
   },
-  inboxBubbleText: { fontSize: FONT.body, color: "#292929", lineHeight: 20 },
+  inboxBubbleText: { fontSize: 12, color: "#292929", lineHeight: 18 },
   inboxBubbleTextMine: { color: "#FFFFFF" },
-  inboxBubbleTime: { fontSize: FONT.caption, color: "#7A7A7A" },
+  inboxBubbleTime: { fontSize: 10, color: "#7A7A7A" },
   inboxBubbleTimeMine: { textAlign: "right" },
   inboxComposerWrap: {
     width: "100%",
@@ -6194,9 +6351,9 @@ const styles = StyleSheet.create({
   },
   inboxComposerInput: {
     flex: 1,
-    fontSize: FONT.body,
+    fontSize: 12,
     color: "#222222",
-    lineHeight: 20,
+    lineHeight: 16,
     maxHeight: 80,
     paddingTop: 0,
     paddingBottom: 0,
@@ -6392,14 +6549,14 @@ const styles = StyleSheet.create({
   tagCardImage: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" },
   tagCardOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.15)" },
   tagText: { fontSize: FONT.headerTitle, color: "#0F172A", fontWeight: "600" },
-  searchCategoryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 20 },
+  searchCategoryGrid: { flexDirection: "row", flexWrap: "wrap", columnGap: 31, rowGap: 16 },
   searchCategoryCard: {
-    width: "47%",
+    width: 156,
     height: 90,
     borderRadius: 12,
     overflow: "hidden",
     justifyContent: "flex-end",
-    padding: 14,
+    padding: 16,
   },
   searchCategoryCardActive: { borderWidth: 2, borderColor: "#111827" },
   searchCategoryImage: {
@@ -6410,79 +6567,82 @@ const styles = StyleSheet.create({
     height: 100,
     opacity: 0.95,
   },
-  searchCategoryText: { fontSize: FONT.headline, fontWeight: "500", color: "#FFFFFF", zIndex: 2 },
+  searchCategoryText: { fontSize: 16, fontWeight: "500", color: "#FFFFFF", zIndex: 2 },
   searchCategoryTabsScroll: { marginHorizontal: -16, borderBottomWidth: 1, borderBottomColor: "#ECECEC" },
   searchCategoryTabs: { paddingHorizontal: 14, alignItems: "stretch" },
   searchCategoryTab: {
-    width: 64,
+    width: 66,
     minHeight: 62,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 5,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
+    padding: 12,
   },
   searchCategoryTabActive: { borderBottomColor: "#222222" },
   searchCategoryTabText: { fontSize: FONT.micro, fontWeight: "600", color: "#CCCCCC" },
   searchCategoryTabTextActive: { color: "#222222" },
   searchFilterButton: { alignSelf: "flex-start", paddingVertical: 1 },
-  searchFilterText: { fontSize: FONT.body, fontWeight: "400", color: "#222222" },
+  searchFilterText: { fontSize: 14, fontWeight: "400", color: "#222222", textDecorationLine: "underline" },
   searchFilterScreen: { flex: 1, backgroundColor: "#FFFFFF" },
-  searchFilterPageContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 20 },
+  searchFilterPageContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 },
   searchFilterCloseButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#F1F1F1",
+    width: 35,
+    height: 35,
+    borderRadius: 18,
+    backgroundColor: "#EBEBEB",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 18,
+    marginBottom: 12,
   },
-  searchFilterPageTitle: { fontSize: FONT.title, fontWeight: "700", color: "#111111", marginBottom: 16 },
-  searchFilterRegion: { borderTopWidth: 1, borderTopColor: "#E9E9E9", paddingTop: 15, paddingBottom: 8, gap: 10 },
-  searchFilterSection: { paddingVertical: 14, gap: 12 },
-  searchFilterSectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  searchFilterSectionTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  searchFilterChips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  searchFilterPageTitle: { fontSize: 22, fontWeight: "600", color: "#111111", marginBottom: 16 },
+  searchFilterRegion: { borderTopWidth: 1, borderTopColor: "#E6E6E6", paddingTop: 16, paddingBottom: 8, gap: 16 },
+  searchFilterSection: { paddingVertical: 16, gap: 16 },
+  searchFilterSectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  searchFilterSectionTitle: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  searchFilterChipRows: { gap: 8 },
+  searchFilterChipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  searchFilterChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   searchFilterChip: {
-    minHeight: 28,
-    borderRadius: 3,
-    backgroundColor: "#EFEFEF",
+    height: 25,
+    borderRadius: 4,
+    backgroundColor: "rgba(34,34,34,0.10)",
     paddingHorizontal: 8,
-    paddingVertical: 5,
     alignItems: "center",
     justifyContent: "center",
+    opacity: 0.8,
   },
-  searchFilterChipSelected: { backgroundColor: "#C8F1EF" },
-  searchFilterChipText: { fontSize: FONT.caption, fontWeight: "500", color: "#5E5E5E" },
-  searchFilterChipTextSelected: { fontWeight: "700", color: "#222222" },
-  searchFilterDivider: { height: 1, backgroundColor: "#E9E9E9" },
-  searchFilterPriceRow: { flexDirection: "row", gap: 12 },
+  searchFilterChipSelected: { backgroundColor: "rgba(10,186,181,0.30)" },
+  searchFilterChipText: { fontSize: 14, fontWeight: "400", color: "#222222" },
+  searchFilterChipTextSelected: { fontWeight: "600", color: "#222222" },
+  searchFilterDivider: { height: 1, backgroundColor: "#E6E6E6" },
+  searchFilterPriceRow: { flexDirection: "row", gap: 16 },
   searchFilterPriceField: {
     flex: 1,
-    minHeight: 66,
+    height: 69,
     borderWidth: 1,
     borderColor: "#D7D7D7",
     borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 12,
     justifyContent: "center",
     gap: 4,
   },
-  searchFilterPriceLabel: { fontSize: FONT.caption, color: "#777777" },
-  searchFilterPriceInputRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  searchFilterCurrency: { fontSize: FONT.body, fontWeight: "600", color: "#343434" },
-  searchFilterPriceInput: { flex: 1, padding: 0, fontSize: FONT.body, fontWeight: "600", color: "#343434" },
-  searchFilterRatingChip: { flexDirection: "row", minWidth: 40, gap: 4 },
+  searchFilterPriceLabel: { fontSize: 12, color: "#777777" },
+  searchFilterPriceInputRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  searchFilterCurrency: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  searchFilterPriceInput: { flex: 1, padding: 0, fontSize: 16, fontWeight: "600", color: "#222222" },
+  searchFilterRatingChip: { flexDirection: "row", gap: 4 },
   searchFilterApplyButton: {
-    minHeight: 46,
-    borderRadius: 7,
+    height: 44,
+    borderRadius: 8,
     backgroundColor: "#222222",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 2,
+    marginTop: 16,
   },
-  searchFilterApplyButtonText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
+  searchFilterApplyButtonText: { fontSize: 14, fontWeight: "600", color: "#FFFFFF" },
   searchResultsList: { gap: 18 },
   searchResultCard: {
     width: "100%",
@@ -6528,7 +6688,8 @@ const styles = StyleSheet.create({
   searchEmptyTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#343434" },
   searchEmptyText: { fontSize: FONT.secondary, color: "#777777", textAlign: "center" },
   searchBannerBtn: {
-    width: "100%",
+    width: 332,
+    alignSelf: "center",
     height: 100,
     borderRadius: 12,
     overflow: "hidden",
@@ -6553,7 +6714,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 16, color: "#222222", paddingVertical: 0 },
   centreDetailScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   centreDetailScrollContent: { paddingBottom: 18 },
-  centreDetailHeroWrap: { width: "100%", height: 230, position: "relative", backgroundColor: "#E5E7EB" },
+  centreDetailHeroWrap: { width: "100%", height: 325, position: "relative", backgroundColor: "#E5E7EB" },
   centreDetailHero: { width: "100%", height: "100%" },
   centreDetailRoundButton: {
     width: 36,
@@ -6570,25 +6731,37 @@ const styles = StyleSheet.create({
   },
   centreDetailBackButton: { position: "absolute", top: 14, left: 14 },
   centreDetailHeroActions: { position: "absolute", top: 14, right: 14, flexDirection: "row", gap: 8 },
-  centreDetailContent: { paddingHorizontal: 18, paddingTop: 16, gap: 10 },
+  centreDetailContent: {
+    marginTop: -37,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
+    gap: 16,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000000",
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: -6 },
+    shadowRadius: 8,
+    elevation: 8,
+  },
   centreDetailTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   centreDetailLogoWrap: { width: 36, height: 36, borderRadius: 18, overflow: "hidden", backgroundColor: "#F4AE00" },
   centreDetailLogo: { width: "100%", height: "100%" },
-  centreDetailTitle: { flex: 1, fontSize: FONT.heading, lineHeight: 24, fontWeight: "700", color: "#222222" },
-  centreDetailRatingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  centreDetailRating: { fontSize: FONT.secondary, fontWeight: "600", color: "#222222" },
-  centreDetailReviewSeparator: { fontSize: FONT.secondary, color: "#343434" },
-  centreDetailReviewLink: { fontSize: FONT.secondary, color: "#343434", textDecorationLine: "underline" },
-  centreDetailAddressRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  centreDetailAddress: { flex: 1, fontSize: FONT.caption, lineHeight: 17, color: "#4B5563" },
-  centreDetailDescription: { fontSize: FONT.secondary, lineHeight: 19, color: "#5E6775", marginTop: 10 },
-  centreDetailDivider: { height: 1, backgroundColor: "#E9E9E9", marginVertical: 4 },
-  centreDetailSectionTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  centreDetailMembersRow: { flexDirection: "row", gap: 12 },
-  centreDetailMember: { flex: 1, gap: 4 },
-  centreDetailMemberImage: { width: "100%", height: 138, borderRadius: 8, backgroundColor: "#E5E7EB" },
-  centreDetailMemberName: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
-  centreDetailMemberRole: { fontSize: FONT.caption, color: "#6B6B6B" },
+  centreDetailTitle: { flex: 1, fontSize: 22, lineHeight: 26, fontWeight: "600", color: "#000000" },
+  centreDetailRatingRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 17 },
+  centreDetailRating: { fontSize: 14, fontWeight: "400", color: "#222222" },
+  centreDetailReviewSeparator: { fontSize: 14, color: "#222222" },
+  centreDetailReviewLink: { fontSize: 14, fontWeight: "400", color: "#222222", textDecorationLine: "underline" },
+  centreDetailAddressRow: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 17 },
+  centreDetailAddress: { flex: 1, fontSize: 10, fontWeight: "600", color: "#222222" },
+  centreDetailDescription: { fontSize: 12, lineHeight: 16, color: "#5E5E5E" },
+  centreDetailDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E6E6E6", marginHorizontal: 8 },
+  centreDetailSectionTitle: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  centreDetailMembersRow: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  centreDetailMember: { width: 168, gap: 8 },
+  centreDetailMemberImage: { width: 168, height: 159, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  centreDetailMemberName: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  centreDetailMemberRole: { fontSize: 14, fontWeight: "400", color: "#5E5E5E" },
   programListScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   programListHeader: {
     height: 64,
@@ -6598,161 +6771,166 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   programListBackButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#F1F2F2",
+    width: 35,
+    height: 35,
+    borderRadius: 18,
+    backgroundColor: "#EBEBEB",
     alignItems: "center",
     justifyContent: "center",
   },
   programListHeaderTitle: { fontSize: 16, fontWeight: "400", color: "#000000" },
-  programListHeaderSpacer: { width: 40, height: 40 },
-  programListContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 34, gap: 20 },
+  programListHeaderSpacer: { width: 35, height: 35 },
+  programListContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 34, gap: 20 },
   programListCard: {
     width: "100%",
-    borderRadius: 8,
+    borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.11,
-    shadowOffset: { width: 0, height: 5 },
-    shadowRadius: 11,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
     elevation: 4,
   },
-  programListImage: { width: "100%", height: 190, backgroundColor: "#E5E7EB" },
-  programListCardBody: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
-  programListTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  programListTitle: { flex: 1, fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  programListSchedules: { fontSize: FONT.body, color: "#343434", textDecorationLine: "underline" },
-  programListMeta: { fontSize: FONT.body, color: "#6B6B6B" },
-  programListPrice: { fontWeight: "700", color: "#222222" },
+  programListImage: { width: "100%", height: 152, backgroundColor: "#E5E7EB" },
+  programListCardBody: { height: 78, paddingHorizontal: 16, paddingVertical: 16, justifyContent: "space-between" },
+  programListTitleRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
+  programListTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
+  programListSchedules: { fontSize: 14, fontWeight: "400", color: "#222222", textDecorationLine: "underline" },
+  programListMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  programListMeta: { fontSize: 14, color: "#222222" },
+  programListPrice: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  programListAge: { fontSize: 14, fontWeight: "400", color: "#5E5E5E" },
+  figmaDot: { width: 2, height: 2, borderRadius: 1, backgroundColor: "#222222" },
   programListEmpty: { paddingVertical: 40, textAlign: "center", fontSize: FONT.body, lineHeight: 20, color: "#6B6B6B" },
   classOptionScreen: { flex: 1, backgroundColor: "#FFFFFF" },
-  classOptionContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 34, gap: 16 },
+  classOptionContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 34, gap: 20 },
   classOptionHero: { width: "100%", height: 212, borderRadius: 12, backgroundColor: "#E5E7EB" },
-  classOptionTitle: { marginTop: 14, fontSize: FONT.title, fontWeight: "700", color: "#222222", textAlign: "center" },
-  classOptionDescription: { marginTop: 8, fontSize: FONT.secondary, lineHeight: 19, color: "#6B6B6B", textAlign: "center" },
-  classOptionDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E5E5E5", marginTop: 6 },
+  classOptionTitle: { fontSize: 22, fontWeight: "600", color: "#000000", textAlign: "center" },
+  classOptionDescription: { fontSize: 12, lineHeight: 16, color: "#5E5E5E", textAlign: "center" },
+  classOptionDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E5E5E5", alignSelf: "center", width: "95%" },
   classOptionCard: {
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-    gap: 11,
+    borderRadius: 12,
+    padding: 16,
+    gap: 10,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 5 },
-    shadowRadius: 12,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
     elevation: 4,
   },
-  classOptionScheduleTitle: { fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
-  classOptionAttendeeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  classOptionAvatarStack: { flexDirection: "row" },
-  classOptionAvatar: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: "#FFFFFF", backgroundColor: "#E5E7EB" },
+  classOptionScheduleTitle: { flexDirection: "row", alignItems: "center", gap: 4 },
+  classOptionScheduleCount: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  classOptionScheduleRange: { fontSize: 14, fontWeight: "400", color: "#222222" },
+  classOptionAttendeeRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  classOptionGoingGroup: { flexDirection: "row", alignItems: "center", gap: 4 },
+  classOptionAvatarStack: { flexDirection: "row", width: 72, height: 24 },
+  classOptionAvatar: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: "#FFFFFF", backgroundColor: "#E5E7EB" },
   classOptionAvatarOverlap: { marginLeft: -8 },
-  classOptionGoingText: { fontSize: FONT.caption, color: "#6B6B6B" },
-  classOptionSpotsText: { marginLeft: "auto", fontSize: FONT.caption, color: "#0ABAB5", fontWeight: "600" },
-  classOptionMetaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  classOptionMetaText: { flex: 1, fontSize: FONT.secondary, lineHeight: 18, color: "#6B6B6B" },
-  classOptionPriceText: { fontSize: FONT.secondary, color: "#6B6B6B" },
-  classOptionPriceOriginal: { color: "#9CA3AF", textDecorationLine: "line-through" },
-  classOptionPrice: { fontWeight: "700", color: "#222222" },
+  classOptionGoingText: { fontSize: 12, fontWeight: "500", color: "#5E5E5E" },
+  classOptionSpotsText: { fontSize: 12, fontWeight: "500", color: "#0ABAB5" },
+  classOptionMetaRow: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 17 },
+  classOptionMetaText: { flex: 1, fontSize: 10, lineHeight: 14, color: "#5E5E5E" },
+  classOptionPriceText: { fontSize: 14, color: "#222222" },
+  classOptionPriceOriginal: { fontSize: 14, color: "#222222", textDecorationLine: "line-through" },
+  classOptionPrice: { fontSize: 14, fontWeight: "600", color: "#222222" },
   classOptionCardDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E5E5E5" },
   classOptionFooterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  classOptionTotalText: { fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
-  classOptionCoachRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  classOptionCoachAvatar: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#E5E7EB" },
-  classOptionCoachText: { fontSize: FONT.caption, color: "#6B6B6B" },
+  classOptionTotalText: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  classOptionCoachRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  classOptionCoachAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  classOptionCoachText: { fontSize: 10, fontWeight: "600", color: "#222222" },
   classOptionDatesRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
-  classOptionDatesText: { fontSize: FONT.caption, color: "#6B6B6B" },
-  classOptionLessonList: { width: "100%", gap: 2 },
-  classOptionLessonRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: 7 },
-  classOptionLessonNumber: { width: 16, fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222", lineHeight: 18 },
-  classOptionLessonCopy: { flex: 1, gap: 2 },
-  classOptionLessonDate: { fontSize: FONT.secondary, color: "#5E5E5E", lineHeight: 18 },
-  classOptionLessonTime: { fontSize: FONT.secondary, color: "#8A8A8A", lineHeight: 18 },
-  reservationContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36, gap: 16 },
+  classOptionDatesText: { fontSize: 10, fontWeight: "600", color: "#5E5E5E" },
+  classOptionLessonList: { width: "100%", gap: 10 },
+  classOptionLessonHeading: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  classOptionLessonRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  classOptionLessonNumber: { width: 14, fontSize: 18, fontWeight: "600", color: "#000000" },
+  classOptionLessonCopy: { gap: 5 },
+  classOptionLessonDate: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  classOptionLessonTime: { fontSize: 14, fontWeight: "400", color: "#222222" },
+  reservationContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 36, gap: 20 },
   reservationCard: {
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    borderRadius: 12,
+    padding: 16,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
   reservationProgramRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  reservationProgramImage: { width: 78, height: 78, borderRadius: 10, backgroundColor: "#E5E7EB" },
-  reservationProgramCopy: { flex: 1, gap: 5 },
-  reservationProgramTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  reservationMetaRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  reservationMetaText: { flex: 1, fontSize: FONT.secondary, lineHeight: 18, color: "#8A8A8A" },
-  reservationDateTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
+  reservationProgramImage: { width: 93, height: 89, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  reservationProgramCopy: { flex: 1, gap: 6 },
+  reservationProgramTitle: { fontSize: 14, fontWeight: "400", color: "#222222" },
+  reservationMetaRow: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 17 },
+  reservationMetaText: { flex: 1, fontSize: 10, lineHeight: 14, color: "#5E5E5E" },
+  reservationDatesTitle: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  reservationDateCount: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  reservationDateRange: { fontSize: 14, fontWeight: "400", color: "#222222" },
   reservationDatesToggle: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, marginTop: 8 },
-  reservationDatesToggleText: { fontSize: FONT.secondary, color: "#8A8A8A" },
-  reservationLessonHeading: { marginTop: 8, marginBottom: 4, fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
-  reservationDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E4E4E4" },
-  reservationSection: { gap: 14, paddingVertical: 4 },
-  reservationSectionTitle: { fontSize: FONT.heading, fontWeight: "700", color: "#222222" },
-  reservationPersonRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  reservationPersonImage: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#E5E7EB" },
-  reservationHostCopy: { flex: 1, gap: 2 },
-  reservationPersonName: { fontSize: FONT.headline, fontWeight: "600", color: "#222222", lineHeight: 21 },
-  reservationBookingName: { flex: 1, fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
-  reservationPersonMeta: { fontSize: FONT.body, color: "#8A8A8A" },
+  reservationDatesToggleText: { fontSize: 10, fontWeight: "600", color: "#5E5E5E" },
+  reservationDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E4E4E4", marginHorizontal: 8 },
+  reservationSection: { gap: 16, paddingVertical: 2 },
+  reservationSectionTitle: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  reservationPersonRow: { flexDirection: "row", alignItems: "center", gap: 20, paddingHorizontal: 16 },
+  reservationPersonImage: { width: 50, height: 50, borderRadius: 25, backgroundColor: "#E5E7EB" },
+  reservationHostCopy: { flex: 1, gap: 4 },
+  reservationPersonName: { fontSize: 14, fontWeight: "600", color: "#222222", lineHeight: 18 },
+  reservationBookingName: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
+  reservationPersonMeta: { fontSize: 14, fontWeight: "400", color: "#222222" },
   reservationRating: { flexDirection: "row", alignItems: "center", gap: 4 },
-  reservationRatingText: { fontSize: FONT.bodyLg, fontWeight: "600", color: "#222222" },
-  reservationSwitch: { fontSize: FONT.bodyLg, color: "#222222", textDecorationLine: "underline" },
-  reservationPayHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
-  reservationStripe: { fontSize: FONT.bodyLg, color: "#8A8A8A" },
-  reservationStripeWord: { color: "#635BFF", fontWeight: "700", fontSize: FONT.headline },
-  reservationPayMethodLabel: { fontSize: FONT.bodyLg, color: "#333333" },
-  reservationPaymentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  reservationPaymentIcons: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  reservationPaymentIcon: { width: 32, height: 20, resizeMode: "contain" },
-  reservationPromote: { fontSize: FONT.bodyLg, color: "#222222", textDecorationLine: "underline" },
+  reservationRatingText: { fontSize: 14, fontWeight: "400", color: "#222222" },
+  reservationSwitch: { fontSize: 12, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
+  reservationPayHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
+  reservationStripe: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  reservationStripeWord: { color: "#635BFF", fontWeight: "700", fontSize: 14 },
+  reservationPayMethodLabel: { fontSize: 14, color: "#222222" },
+  reservationPaymentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16 },
+  reservationPaymentIcons: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
+  reservationPaymentIcon: { width: 23, height: 16, resizeMode: "contain" },
+  reservationPromote: { fontSize: 14, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
   reservationSummaryCard: {
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-    gap: 12,
+    borderRadius: 12,
+    padding: 16,
+    gap: 10,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  reservationPriceLine: { fontSize: FONT.title, color: "#222222" },
-  reservationPriceOriginal: { fontSize: FONT.title, color: "#B5B5B5", textDecorationLine: "line-through" },
-  reservationPriceNow: { fontSize: FONT.title, fontWeight: "700", color: "#222222" },
-  reservationPriceUnit: { fontSize: FONT.title, fontWeight: "400", color: "#222222" },
-  reservationScheduleMeta: { fontSize: FONT.bodyLg, color: "#222222" },
-  reservationAttendeeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  reservationAttendeeAvatar: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: "#FFFFFF", backgroundColor: "#E5E7EB" },
-  reservationGoingText: { fontSize: FONT.secondary, color: "#8A8A8A" },
-  reservationSpotsText: { fontSize: FONT.secondary, color: "#0ABAB5", fontWeight: "600" },
-  reservationProtectText: { marginTop: 4, fontSize: FONT.body, color: "#666666", textAlign: "center" },
-  reservationProtectName: { fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
+  reservationPriceLine: { fontSize: 22, color: "#222222" },
+  reservationPriceOriginal: { fontSize: 22, fontWeight: "400", color: "#222222", textDecorationLine: "line-through" },
+  reservationPriceNow: { fontSize: 22, fontWeight: "600", color: "#222222" },
+  reservationPriceUnit: { fontSize: 16, fontWeight: "400", color: "#222222" },
+  reservationScheduleMeta: { fontSize: 14, color: "#222222" },
+  reservationScheduleCount: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  reservationAttendeeRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  reservationAttendeeAvatar: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: "#FFFFFF", backgroundColor: "#E5E7EB" },
+  reservationGoingText: { fontSize: 12, fontWeight: "500", color: "#5E5E5E" },
+  reservationSpotsText: { fontSize: 12, fontWeight: "500", color: "#0ABAB5" },
+  reservationProtectText: { fontSize: 14, color: "#5E5E5E" },
+  reservationProtectName: { fontSize: 14, fontWeight: "700", color: "#222222" },
   reservationReserveButton: {
     width: "100%",
-    minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: "#2A2A2A",
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: "#222222",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
   },
-  reservationReserveButtonText: { fontSize: FONT.headline, fontWeight: "600", color: "#FFFFFF" },
-  reservationBreakdown: { gap: 14, marginTop: 6 },
+  reservationReserveButtonText: { fontSize: 13, fontWeight: "600", color: "#FFFFFF" },
+  reservationBreakdown: { gap: 12, marginTop: 6 },
   reservationBreakdownRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  reservationBreakdownLabel: { fontSize: FONT.bodyLg, color: "#222222", textDecorationLine: "underline" },
-  reservationBreakdownValue: { fontSize: FONT.bodyLg, color: "#222222" },
-  reservationDiscountValue: { fontSize: FONT.bodyLg, fontWeight: "600", color: "#1FA971" },
+  reservationBreakdownLabel: { fontSize: 16, color: "#222222", textDecorationLine: "underline" },
+  reservationBreakdownValue: { fontSize: 16, color: "#222222" },
+  reservationDiscountValue: { fontSize: 16, color: "#008A05" },
   reservationCouponRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  reservationCouponCode: { fontSize: FONT.bodyLg, fontWeight: "600", color: "#0ABAB5" },
+  reservationCouponCode: { fontSize: 14, fontWeight: "600", color: "#0ABAB5", textDecorationLine: "underline" },
   reservationTotalRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -6760,10 +6938,10 @@ const styles = StyleSheet.create({
     gap: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "#E4E4E4",
-    paddingTop: 14,
+    paddingTop: 12,
   },
-  reservationTotalLabel: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  reservationTotalValue: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
+  reservationTotalLabel: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  reservationTotalValue: { fontSize: 16, fontWeight: "400", color: "#222222" },
   reservationFinePrint: { fontSize: FONT.secondary, lineHeight: 19, color: "#6B6B6B" },
   reservationFineBrand: { fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
   zCareWord: { fontWeight: "700", color: "#222222" },
@@ -6776,16 +6954,16 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 8,
     paddingBottom: 30,
-    gap: 14,
+    gap: 20,
   },
-  scheduleTitle: { fontSize: 22, fontWeight: "600", color: "#000000" },
-  scheduleScopeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  scheduleScopeButton: { flexDirection: "row", alignItems: "center", gap: 8 },
-  scheduleScopeAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#E5E7EB" },
-  scheduleAllAvatars: { width: 64, flexDirection: "row", alignItems: "center" },
-  scheduleScopeAvatarOverlap: { marginLeft: -18, borderWidth: 1.5, borderColor: "#FFFFFF" },
+  scheduleTitle: { fontSize: 22, fontWeight: "600", color: "#000000", alignSelf: "flex-start", width: "100%" },
+  scheduleScopeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
+  scheduleScopeButton: { flexDirection: "row", alignItems: "center", gap: 15 },
+  scheduleScopeAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#E5E7EB" },
+  scheduleAvatarCluster: { width: 40, height: 40 },
+  scheduleClusterFace: { position: "absolute", width: 23, height: 23, borderRadius: 12, backgroundColor: "#E5E7EB" },
   scheduleScopeText: { fontSize: 18, fontWeight: "600", color: "#222222" },
   scheduleTransactions: { fontSize: FONT.caption, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
   scheduleScopeMenu: {
@@ -6838,47 +7016,45 @@ const styles = StyleSheet.create({
   },
   scheduleSegmentText: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
   scheduleCalendarCard: {
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 14,
+    width: "100%",
+    borderRadius: 12,
+    padding: 16,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.09,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  scheduleCalendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  scheduleCalendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
   scheduleMonthButton: {
-    width: 28,
-    height: 28,
+    width: 29,
+    height: 29,
     borderWidth: 1,
-    borderColor: "#E1E1E1",
-    borderRadius: 7,
+    borderColor: "#F4F5F7",
+    borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
   },
-  scheduleMonthTitleWrap: { alignItems: "center", gap: 1 },
-  scheduleMonthTitle: { fontSize: FONT.headline, fontWeight: "600", color: "#4B5563" },
-  scheduleMonthYear: { fontSize: FONT.micro, color: "#9A9A9A" },
-  scheduleWeekRow: { flexDirection: "row", marginBottom: 5 },
-  scheduleWeekDay: { width: "14.285%", fontSize: FONT.micro, color: "#9A9A9A", textAlign: "center" },
+  scheduleMonthTitleWrap: { alignItems: "center" },
+  scheduleMonthTitle: { fontSize: 17, fontWeight: "500", color: "#222B45" },
+  scheduleMonthYear: { fontSize: 10, fontWeight: "500", color: "#8F9BB3" },
+  scheduleWeekRow: { flexDirection: "row", marginBottom: 4 },
+  scheduleWeekDay: { width: "14.285%", fontSize: 11, fontWeight: "500", color: "#8F9BB3", textAlign: "center" },
   scheduleCalendarGrid: { flexDirection: "row", flexWrap: "wrap" },
-  scheduleDayCell: { width: "14.285%", height: 38, alignItems: "center", justifyContent: "center" },
-  scheduleDayNumberWrap: { width: 25, height: 25, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  scheduleDayCell: { width: "14.285%", height: 44, alignItems: "center", justifyContent: "center" },
+  scheduleDayNumberWrap: { width: 26, height: 26, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   scheduleDaySelected: { backgroundColor: "#0ABAB5" },
-  scheduleDayToday: { borderWidth: 1, borderColor: "#0ABAB5" },
-  scheduleDayNumber: { fontSize: FONT.caption, color: "#3F4650" },
-  scheduleDayOutside: { color: "#B8B8B8" },
-  scheduleDayNumberSelected: { color: "#FFFFFF", fontWeight: "700" },
-  scheduleDayDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "#0ABAB5", marginTop: 1 },
-  scheduleDayDotSelected: { backgroundColor: "#FFFFFF" },
-  scheduleSelectedDateLabel: { fontSize: FONT.body, color: "#222222", fontWeight: "700", marginBottom: 2 },
+  scheduleDayNumber: { fontSize: 13, fontWeight: "500", color: "#222B45" },
+  scheduleDayOutside: { color: "#8F9BB3" },
+  scheduleDayNumberSelected: { color: "#FFFFFF", fontWeight: "500" },
+  scheduleDayDots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, height: 6, marginTop: 1 },
+  scheduleDayDot: { width: 4, height: 4, borderRadius: 2, borderWidth: 1, backgroundColor: "transparent" },
   scheduleViewAll: { alignSelf: "flex-end" },
-  scheduleViewAllText: { fontSize: FONT.caption, fontWeight: "600", color: "#222222" },
-  scheduleList: { gap: 14 },
+  scheduleViewAllText: { fontSize: 12, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
+  scheduleList: { width: "100%", gap: 16 },
   scheduleCard: {
+    width: "100%",
     borderRadius: 12,
     padding: 16,
     gap: 10,
@@ -6886,21 +7062,21 @@ const styles = StyleSheet.create({
     shadowColor: "#000000",
     shadowOpacity: 0.12,
     shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 16,
-    elevation: 3,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  scheduleCardTimeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  scheduleCardDot: { width: 8, height: 8, borderRadius: 4 },
-  scheduleCardTime: { fontSize: FONT.caption, fontWeight: "400", color: "#222222" },
-  scheduleCardMain: { flexDirection: "row", gap: 12 },
-  scheduleCardImage: { width: 96, height: 92, borderRadius: 9, backgroundColor: "#E5E7EB" },
-  scheduleCardCopy: { flex: 1, gap: 4 },
-  scheduleCardTitle: { fontSize: FONT.body, fontWeight: "600", color: "#222222" },
-  scheduleCardLesson: { fontSize: FONT.caption, fontWeight: "600", color: "#222222" },
-  scheduleCardChildRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  scheduleCardChildAvatar: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#E5E7EB" },
-  scheduleCardChildName: { fontSize: FONT.micro, fontWeight: "600", color: "#222222" },
-  scheduleCardCentre: { fontSize: FONT.micro, lineHeight: 12, color: "#5E5E5E" },
+  scheduleCardTimeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  scheduleCardDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: "transparent" },
+  scheduleCardTime: { fontSize: 12, fontWeight: "400", color: "#222222", letterSpacing: 0.4 },
+  scheduleCardMain: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  scheduleCardImage: { width: 93, height: 96, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  scheduleCardCopy: { flex: 1, gap: 10 },
+  scheduleCardTitle: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  scheduleCardLesson: { fontSize: 12, fontWeight: "600", color: "#222222" },
+  scheduleCardChildRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  scheduleCardChildAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  scheduleCardChildName: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  scheduleCardCentre: { fontSize: 10, lineHeight: 13, color: "#5E5E5E" },
   transactionsContent: {
     width: "100%",
     maxWidth: 520,
@@ -6911,32 +7087,33 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   transactionCard: {
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingTop: 13,
-    paddingBottom: 14,
+    borderRadius: 12,
+    padding: 16,
     gap: 10,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.09,
-    shadowOffset: { width: 0, height: 5 },
-    shadowRadius: 12,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
     elevation: 4,
   },
   transactionCardPressed: { opacity: 0.72 },
   transactionTitleRow: { minHeight: 20, flexDirection: "row", alignItems: "center", gap: 10 },
-  transactionTitle: { flex: 1, fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
+  transactionTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
   transactionCompleted: { fontSize: FONT.caption, fontWeight: "600", color: "#0ABAB5" },
   transactionMainRow: { flexDirection: "row", alignItems: "stretch", gap: 12 },
-  transactionImage: { width: 98, minHeight: 112, borderRadius: 10, backgroundColor: "#E5E7EB" },
+  transactionImage: { width: 93, minHeight: 89, borderRadius: 12, backgroundColor: "#F3F4F6" },
   transactionCopy: { flex: 1, justifyContent: "space-between", gap: 5 },
-  transactionSchedule: { fontSize: FONT.caption, fontWeight: "600", color: "#333333" },
+  transactionSchedule: { fontSize: 12, fontWeight: "600", color: "#222222" },
   transactionChildRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   transactionChildImage: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E5E7EB" },
-  transactionChildName: { fontSize: FONT.micro, color: "#333333" },
+  transactionChildName: { fontSize: 10, fontWeight: "600", color: "#222222" },
   transactionCentreRow: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
-  transactionCentre: { flex: 1, fontSize: FONT.micro, lineHeight: 13, color: "#7A7A7A" },
-  transactionTotal: { fontSize: FONT.bodyLg, fontWeight: "700", color: "#333333" },
+  transactionCentre: { flex: 1, fontSize: 10, lineHeight: 13, color: "#5E5E5E" },
+  transactionTotal: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  transactionDatesSummary: { flexDirection: "row", alignItems: "center", gap: 4 },
+  transactionDatesCount: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  transactionDatesRange: { fontSize: 14, fontWeight: "400", color: "#222222" },
   transactionTotalLabel: { fontSize: FONT.body, fontWeight: "400", color: "#555555" },
   transactionDetailContent: {
     width: "100%",
@@ -7033,51 +7210,56 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#2A2A2A",
   },
-  completedRateButtonText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
+  rateModalRoot: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(34,34,34,0.5)" },
+  rateModalBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  rateModalSheet: { maxHeight: "88%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 12 },
+  rateModalContent: { gap: 16, paddingBottom: 12 },
+  rateModalTitle: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  rateModalHint: { fontSize: 12, color: "#222222" },
   classDetailContent: {
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingBottom: 30,
-    gap: 18,
+    gap: 20,
   },
   classDetailProgramCard: {
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: 12,
+    padding: 16,
     gap: 10,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 13,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  classDetailTime: { fontSize: FONT.caption, color: "#555555" },
-  classDetailProgramRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  classDetailProgramImage: { width: 104, height: 104, borderRadius: 10, backgroundColor: "#E5E7EB" },
-  classDetailProgramCopy: { flex: 1, gap: 6 },
-  classDetailProgramTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  classDetailLesson: { fontSize: FONT.body, fontWeight: "600", color: "#333333" },
-  classDetailVerification: { gap: 12, paddingHorizontal: 16 },
-  classDetailVerificationHint: { fontSize: FONT.caption, fontWeight: "600", color: "#555555", textAlign: "center" },
+  classDetailTime: { fontSize: 12, color: "#222222", letterSpacing: 0.4 },
+  classDetailProgramRow: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  classDetailProgramImage: { width: 93, minHeight: 96, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  classDetailProgramCopy: { flex: 1, gap: 10 },
+  classDetailProgramTitle: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  classDetailLesson: { fontSize: 12, fontWeight: "600", color: "#222222" },
+  classDetailVerification: { gap: 20, paddingHorizontal: 16 },
+  classDetailVerificationHint: { fontSize: 12, fontWeight: "400", color: "#222222", textAlign: "center" },
+  classDetailVerificationHintStrong: { fontSize: 12, fontWeight: "600", color: "#222222" },
   classDetailVerificationButton: {
-    minHeight: 46,
-    borderRadius: 9,
-    backgroundColor: "#2A2A2A",
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: "#222222",
     alignItems: "center",
     justifyContent: "center",
   },
-  classDetailVerificationText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
-  classDetailSection: { gap: 15 },
-  classDetailSectionTitle: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  classDetailPersonRow: { flexDirection: "row", alignItems: "center", gap: 13 },
-  classDetailAvatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#E5E7EB" },
-  classDetailPersonCopy: { flex: 1, gap: 3 },
-  classDetailPersonName: { fontSize: FONT.bodyLg, lineHeight: 19, fontWeight: "600", color: "#222222" },
-  classDetailPersonNameFill: { flex: 1, fontSize: FONT.bodyLg, lineHeight: 19, fontWeight: "600", color: "#222222" },
-  classDetailPersonRole: { fontSize: FONT.body, color: "#7A7A7A" },
+  classDetailVerificationText: { fontSize: 13, fontWeight: "600", color: "#FFFFFF" },
+  classDetailSection: { gap: 16 },
+  classDetailSectionTitle: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  classDetailPersonRow: { flexDirection: "row", alignItems: "center", gap: 20, paddingHorizontal: 16 },
+  classDetailAvatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: "#E5E7EB" },
+  classDetailPersonCopy: { flex: 1, gap: 4 },
+  classDetailPersonName: { fontSize: 14, lineHeight: 18, fontWeight: "600", color: "#222222" },
+  classDetailPersonNameFill: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: "600", color: "#222222" },
+  classDetailPersonRole: { fontSize: 14, color: "#222222" },
   classDetailFinePrint: { fontSize: FONT.caption, lineHeight: 18, color: "#6B6B6B" },
   classDetailBottomNav: {
     height: 82,
@@ -7147,10 +7329,10 @@ const styles = StyleSheet.create({
     paddingBottom: 52,
     gap: 16,
   },
-  attendanceTitle: { fontSize: FONT.heading, lineHeight: 25, fontWeight: "700", color: "#111111" },
-  attendanceProgramImage: { width: 92, height: 92, borderRadius: 9, backgroundColor: "#E5E7EB" },
-  attendanceFooter: { gap: 10, marginTop: 48 },
-  attendanceFeedback: { fontSize: FONT.caption, color: "#777777", textAlign: "center" },
+  attendanceTitle: { fontSize: 22, lineHeight: 28, fontWeight: "600", color: "#000000", textAlign: "center" },
+  attendanceFeedback: { fontSize: 12, lineHeight: 16, color: "#5E5E5E", textAlign: "center" },
+  attendanceProgramImage: { width: 93, minHeight: 96, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  attendanceFooter: { gap: 10, marginTop: 8 },
   profileScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   profileContent: {
     width: "100%",
@@ -7284,26 +7466,27 @@ const styles = StyleSheet.create({
   personalAvatarWrap: { alignSelf: "center", marginTop: 4, marginBottom: 16, width: 100, height: 100 },
   personalAvatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: "#E5E7EB" },
   personalField: {
-    minHeight: 70,
+    minHeight: 69,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    justifyContent: "center",
+    gap: 4,
   },
-  personalFieldLabel: { fontSize: FONT.caption, color: "#8A8A8A" },
-  personalFieldInput: { flex: 1, paddingVertical: 4, fontSize: FONT.headline, color: "#333333" },
-  personalVerifiedRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  personalVerifiedInput: { flex: 1, paddingVertical: 4, fontSize: FONT.headline, color: "#333333" },
-  personalVerifyLink: { fontSize: FONT.body, color: "#222222", textDecorationLine: "underline" },
+  personalFieldLabel: { fontSize: 12, color: "#717171" },
+  personalFieldInput: { flex: 1, paddingVertical: 0, fontSize: 16, color: "#222222" },
+  personalVerifiedRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  personalVerifiedInput: { flex: 1, paddingVertical: 0, fontSize: 16, color: "#222222" },
+  personalVerifyLink: { fontSize: 12, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
   personalPhoneField: {
-    minHeight: 70,
+    minHeight: 69,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
     flexDirection: "row",
     alignItems: "stretch",
-    paddingRight: 14,
   },
   personalCountryField: { width: 106, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", gap: 5 },
   personalCountryValueRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -7330,12 +7513,12 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   passwordField: {
-    minHeight: 58,
+    minHeight: 56,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: FONT.headline,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
     color: "#222222",
     backgroundColor: "#FFFFFF",
   },
@@ -7443,32 +7626,31 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingBottom: 40,
-    gap: 18,
+    gap: 20,
   },
   childProfileCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 18,
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+    gap: 16,
+    borderRadius: 12,
+    padding: 16,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  childProfileIdentity: { width: 124, alignItems: "center" },
-  childProfileAvatar: { width: 94, height: 94, borderRadius: 47, backgroundColor: "#E5E7EB" },
-  childProfileName: { marginTop: 10, fontSize: FONT.headline, fontWeight: "700", color: "#111111", textAlign: "center" },
-  childProfileStats: { flex: 1, gap: 5 },
-  childProfileYearValue: { fontSize: FONT.headline, fontWeight: "700", color: "#222222" },
-  childProfileYearLabel: { fontSize: FONT.caption, fontWeight: "500", color: "#333333" },
-  childProfileMetaText: { fontSize: FONT.caption, color: "#777777" },
-  childProfilePrompt: { marginTop: 18, fontSize: FONT.body, color: "#777777", textAlign: "center" },
+  childProfileIdentity: { width: 116, alignItems: "center", gap: 8 },
+  childProfileAvatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: "#E5E7EB" },
+  childProfileName: { fontSize: 16, fontWeight: "600", color: "#000000", textAlign: "center" },
+  childProfileStats: { flex: 1, gap: 8 },
+  childProfileYearValue: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  childProfileYearLabel: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  childProfileMetaText: { fontSize: 10, color: "#5E5E5E" },
+  childProfilePrompt: { fontSize: 12, lineHeight: 16, color: "#5E5E5E", textAlign: "center" },
   childDetailsContent: {
     width: "100%",
     maxWidth: 520,
@@ -7483,7 +7665,8 @@ const styles = StyleSheet.create({
   childDetailsAvatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: "#E5E7EB" },
   childDetailsSchoolTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   childDetailsSchoolTitle: { fontSize: FONT.heading, fontWeight: "700", color: "#222222" },
-  childDetailsConnected: { fontSize: FONT.body, fontWeight: "600", color: "#0ABAB5" },
+  childDetailsConnected: { fontSize: 16, fontWeight: "600", color: "#8A8A8A" },
+  childDetailsConnectedOn: { color: "#0ABAB5" },
   childDetailsSchoolRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14 },
   childDetailsSchoolLogo: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#E5E7EB" },
   childDetailsSchoolName: { flex: 1, fontSize: FONT.body, lineHeight: 18, fontWeight: "600", color: "#333333" },
@@ -7561,33 +7744,30 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   addChildAvatarImage: { width: 82, height: 82, borderRadius: 41 },
-  addChildBirthdayField: { gap: 6 },
-  addChildBirthdayLabel: { fontSize: FONT.caption, fontWeight: "600", color: "#6A6A6A", paddingHorizontal: 4 },
+  addChildBirthdayField: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: "#B0B0B0", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 16 },
+  addChildBirthdayLabel: { fontSize: 12, fontWeight: "400", color: "#717171" },
   addChildBirthdayInput: {
-    minHeight: 58,
-    borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: FONT.bodyLg,
+    minHeight: 22,
+    padding: 0,
+    fontSize: 16,
     color: "#222222",
-    backgroundColor: "#FFFFFF",
   },
   addChildBirthdayHint: { fontSize: FONT.caption, color: "#8A8A8A", paddingHorizontal: 4 },
   addChildField: {
-    minHeight: 58,
+    minHeight: 56,
     borderWidth: 1,
-    borderColor: "#BEBEBE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: FONT.bodyLg,
+    borderColor: "#B0B0B0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
     color: "#222222",
     backgroundColor: "#FFFFFF",
   },
   addChildPhoneInput: { flex: 1, paddingHorizontal: 14, fontSize: FONT.bodyLg, color: "#222222" },
   addChildSchoolRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  addChildSchoolLogo: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#E5E5E5" },
-  addChildSchoolText: { flex: 1, fontSize: FONT.body, color: "#777777" },
+  addChildSchoolLogo: { width: 50, height: 50, borderRadius: 25, backgroundColor: "#E0E0E0" },
+  addChildSchoolText: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
+  addChildBirthdayCopy: { flex: 1, gap: 4 },
   favouriteContent: {
     width: "100%",
     maxWidth: 520,
@@ -7598,38 +7778,40 @@ const styles = StyleSheet.create({
   },
   favouriteFilter: { fontSize: FONT.body, color: "#222222", textDecorationLine: "underline" },
   favouriteCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  favouriteImageWrap: { height: 160, position: "relative" },
+  favouriteImageWrap: { height: 152, position: "relative" },
   favouriteImage: { width: "100%", height: "100%", backgroundColor: "#E5E7EB" },
   favouriteSenBadge: {
     position: "absolute",
-    top: 12,
-    left: 12,
-    borderRadius: 7,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
+    top: 16,
+    left: 16,
+    height: 25,
+    borderRadius: 4,
+    paddingHorizontal: 8,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 2,
     backgroundColor: "rgba(255,255,255,0.9)",
   },
-  favouriteSenText: { fontSize: FONT.caption, color: "#222222" },
-  favouriteHeart: { position: "absolute", top: 10, right: 10, padding: 3 },
-  favouriteCardBody: { paddingHorizontal: 14, paddingVertical: 13, gap: 8 },
-  favouriteCardTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  favouriteCardTitle: { flex: 1, fontSize: FONT.body, fontWeight: "600", color: "#222222" },
-  favouriteRating: { flexDirection: "row", alignItems: "center", gap: 4 },
-  favouriteRatingText: { fontSize: FONT.body, color: "#222222" },
-  favouriteMeta: { fontSize: FONT.body, color: "#777777" },
-  favouritePrice: { fontWeight: "700", color: "#222222" },
+  favouriteSenText: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  favouriteHeart: { position: "absolute", top: 16, right: 16 },
+  favouriteCardBody: { height: 78, padding: 16, justifyContent: "space-between" },
+  favouriteTitleRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
+  favouriteCardTitle: { flex: 1, fontSize: 14, fontWeight: "600", color: "#222222" },
+  favouriteRatingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  favouriteRating: { fontSize: 14, color: "#222222" },
+  favouriteMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  favouriteMeta: { fontSize: 14, color: "#222222" },
+  favouritePrice: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  favouriteLocation: { fontSize: 14, color: "#5E5E5E" },
   favouriteBottomNav: {
     height: 82,
     borderTopWidth: 1,
@@ -7703,92 +7885,87 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   confirmedTimetableButtonText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
-  childSelectContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36, gap: 16 },
+  childSelectContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 36, gap: 20 },
   childCard: {
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-    paddingHorizontal: 16,
-    paddingTop: 18,
-    paddingBottom: 16,
+    borderRadius: 12,
+    padding: 16,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  childCardSelected: { borderColor: "#7EDCD8" },
-  childCardRow: { flexDirection: "row", alignItems: "stretch", gap: 16 },
-  childCardIdentity: { width: 128, alignItems: "center", justifyContent: "space-between" },
-  childCardAvatar: { width: 96, height: 96, borderRadius: 48, overflow: "hidden", backgroundColor: "#E5E7EB" },
+  childCardSelected: { borderWidth: 1, borderColor: "#0ABAB5" },
+  childCardRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  childCardIdentity: { width: 116, alignItems: "center", gap: 8 },
+  childCardAvatar: { width: 100, height: 100, borderRadius: 50, overflow: "hidden", backgroundColor: "#E5E7EB" },
   childCardAvatarImage: { width: "100%", height: "100%" },
-  childCardName: { marginTop: 12, fontSize: FONT.heading, lineHeight: 24, fontWeight: "700", color: "#111111", textAlign: "center" },
-  childCardStats: { flex: 1, gap: 6 },
-  childCardYearValue: { fontSize: FONT.title, fontWeight: "700", color: "#222222", lineHeight: 26 },
-  childCardYearLabel: { fontSize: FONT.body, fontWeight: "600", color: "#333333" },
+  childCardName: { fontSize: 16, fontWeight: "600", color: "#000000", textAlign: "center" },
+  childCardStats: { flex: 1, gap: 8 },
+  childCardYearValue: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  childCardYearLabel: { fontSize: 10, fontWeight: "600", color: "#222222" },
   childCardDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#E4E4E4", marginVertical: 4 },
-  childLevelBadge: { alignSelf: "flex-start", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
-  childLevelBeginner: { backgroundColor: "#E5F7F6" },
-  childLevelAchiever: { backgroundColor: "#E5F7F6" },
-  childLevelText: { fontSize: FONT.caption, fontWeight: "600" },
-  childLevelBeginnerText: { color: "#555555" },
-  childLevelAchieverText: { color: "#555555" },
-  childSchoolRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  childSchoolName: { fontSize: FONT.bodyLg, fontWeight: "700", color: "#222222" },
-  childSchoolMark: { color: "#0ABAB5", fontWeight: "700" },
-  childSchoolStatus: { fontSize: FONT.body, fontWeight: "400" },
-  childSchoolConnected: { color: "#0ABAB5", fontWeight: "600" },
-  childSchoolMuted: { color: "#A3A3A3" },
-  childCardMetaRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  childLevelBadge: { alignSelf: "flex-start", borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: "#D7F4F3", opacity: 0.8 },
+  childLevelBeginner: { backgroundColor: "#D7F4F3" },
+  childLevelAchiever: { backgroundColor: "#D7F4F3" },
+  childLevelText: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  childLevelBeginnerText: { color: "#222222" },
+  childLevelAchieverText: { color: "#222222" },
+  childSchoolRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  childSchoolName: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  childSchoolMark: { color: "#0ABAB5", fontWeight: "600" },
+  childSchoolStatus: { fontSize: 10, fontWeight: "600" },
+  childSchoolConnected: { color: "#0ABAB5" },
+  childSchoolMuted: { color: "#5E5E5E" },
+  childCardMetaRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   childCardMeta: { flexDirection: "row", alignItems: "center", gap: 4 },
-  childCardMetaText: { fontSize: FONT.body, fontWeight: "400", color: "#5E5E5E" },
+  childCardMetaText: { fontSize: 10, fontWeight: "400", color: "#5E5E5E" },
   promoteContent: { width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36, gap: 16 },
   promoteInput: {
-    minHeight: 48,
-    borderRadius: 12,
+    minHeight: 51,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E4E4E4",
+    borderColor: "#B0B0B0",
     backgroundColor: "#FFFFFF",
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     gap: 12,
   },
-  promoteInputField: { flex: 1, fontSize: FONT.bodyLg, color: "#222222", paddingVertical: 12 },
-  promoteRedeem: { fontSize: FONT.bodyLg, color: "#222222", textDecorationLine: "underline" },
+  promoteInputField: { flex: 1, fontSize: 16, color: "#222222", paddingVertical: 12 },
+  promoteRedeem: { fontSize: 12, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
   promoteCard: {
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
+    borderRadius: 12,
+    padding: 16,
+    gap: 8,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
   promoteCardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  promoteOfferRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  promoteTicketIcon: { width: 28, height: 18, borderRadius: 4, backgroundColor: "#0ABAB5", alignItems: "center", justifyContent: "center" },
-  promoteOffer: { fontSize: FONT.heading, fontWeight: "700", color: "#222222" },
-  promoteExpiry: { fontSize: FONT.secondary, color: "#8A8A8A" },
+  promoteOfferRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  promoteTicketIcon: { width: 18, height: 18, borderRadius: 4, backgroundColor: "#0ABAB5", alignItems: "center", justifyContent: "center" },
+  promoteOffer: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  promoteExpiry: { fontSize: 10, color: "#5E5E5E" },
   promoteCardBody: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
-  promoteCardCopy: { flex: 1, gap: 6 },
-  promoteSpend: { fontSize: FONT.body, color: "#222222" },
+  promoteCardCopy: { flex: 1, gap: 4 },
+  promoteSpend: { fontSize: 12, lineHeight: 16, color: "#5E5E5E" },
   promoteCentresRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  promoteCentres: { fontSize: FONT.secondary, color: "#8A8A8A" },
+  promoteCentres: { fontSize: 10, fontWeight: "600", color: "#5E5E5E" },
   promoteUseButton: {
-    minWidth: 72,
-    minHeight: 36,
-    borderRadius: 8,
-    backgroundColor: "#3A3A3A",
+    width: 94,
+    height: 23,
+    borderRadius: 4,
+    backgroundColor: "#222222",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 16,
+    opacity: 0.8,
   },
-  promoteUseText: { fontSize: FONT.bodyLg, fontWeight: "600", color: "#FFFFFF" },
+  promoteUseText: { fontSize: 12, fontWeight: "600", color: "#FFFFFF" },
   promoteSheetRoot: { flex: 1, justifyContent: "flex-end" },
   promoteSheetBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(0,0,0,0.45)" },
   promoteSheet: {
@@ -7815,16 +7992,15 @@ const styles = StyleSheet.create({
   promoteTermBullet: { fontSize: FONT.body, lineHeight: 20, color: "#444444" },
   promoteTermText: { flex: 1, fontSize: FONT.body, lineHeight: 20, color: "#444444" },
   classOptionReserveButton: {
-    width: "65%",
-    minHeight: 46,
-    borderRadius: 10,
+    width: 200,
+    height: 48,
+    borderRadius: 8,
     backgroundColor: "#222222",
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "center",
-    marginTop: 14,
+    alignSelf: "flex-start",
   },
-  classOptionReserveButtonText: { fontSize: FONT.body, fontWeight: "600", color: "#FFFFFF" },
+  classOptionReserveButtonText: { fontSize: 13, fontWeight: "600", color: "#FFFFFF" },
   reviewScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   reviewHeader: {
     height: 64,
@@ -7845,25 +8021,25 @@ const styles = StyleSheet.create({
   reviewHeaderSpacer: { width: 40, height: 40 },
   reviewContent: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 34, gap: 20 },
   reviewCard: {
-    borderRadius: 8,
+    borderRadius: 12,
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-    gap: 13,
+    padding: 16,
+    gap: 12,
     shadowColor: "#000000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 5 },
-    shadowRadius: 12,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
     elevation: 4,
   },
   reviewCardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  reviewAuthorRow: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
-  reviewAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#E5E7EB" },
-  reviewAuthor: { fontSize: FONT.body, fontWeight: "600", color: "#5E5E5E" },
+  reviewAuthorGroup: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
+  reviewAuthorRow: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 },
+  reviewAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  reviewAuthor: { fontSize: 12, fontWeight: "500", color: "#5E5E5E" },
   reviewScoreRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  reviewScore: { marginLeft: 1, fontSize: FONT.body, color: "#343434" },
-  reviewDate: { fontSize: FONT.caption, color: "#6B6B6B" },
-  reviewBody: { fontSize: FONT.body, lineHeight: 20, color: "#5E5E5E" },
+  reviewScore: { marginLeft: 2, fontSize: 14, color: "#222222" },
+  reviewDate: { fontSize: 10, color: "#5E5E5E" },
+  reviewBody: { fontSize: 12, lineHeight: 16, color: "#5E5E5E" },
   memberProfileScreen: { flex: 1, backgroundColor: "#FFFFFF" },
   memberProfileHeader: {
     height: 58,
@@ -7884,25 +8060,34 @@ const styles = StyleSheet.create({
   memberProfileHeaderSpacer: { width: 34, height: 34 },
   memberProfileContent: { paddingHorizontal: 16, paddingBottom: 44, gap: 18 },
   memberProfileSummaryCard: {
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 16,
-    gap: 14,
+    gap: 12,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 9,
-    elevation: 3,
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    elevation: 4,
   },
-  memberProfileIdentityRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  memberProfileAvatar: { width: 86, height: 86, borderRadius: 43, backgroundColor: "#E5E7EB" },
-  memberProfileIdentityCopy: { flex: 1, gap: 5 },
-  memberProfileNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  memberProfileName: { fontSize: FONT.headerTitle, fontWeight: "700", color: "#222222" },
-  memberProfileTenure: { fontSize: FONT.caption, fontWeight: "600", color: "#444444" },
-  memberProfileCentre: { fontSize: FONT.caption, lineHeight: 15, color: "#6B6B6B" },
-  memberProfileBio: { fontSize: FONT.secondary, lineHeight: 18, color: "#5E5E5E" },
-  memberProfileSection: { gap: 11 },
+  memberProfileIdentityRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  memberProfilePhotoCol: { width: 116, alignItems: "center", gap: 5 },
+  memberProfileAvatar: { width: 100, height: 100, borderRadius: 50, backgroundColor: "#E5E7EB" },
+  memberProfileIdentityCopy: { flex: 1, gap: 4 },
+  memberProfileName: { fontSize: 16, fontWeight: "600", color: "#000000", textAlign: "center" },
+  memberProfileYear: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  memberProfileYearLabel: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  memberProfileRule: { height: StyleSheet.hairlineWidth, backgroundColor: "#E6E6E6", marginVertical: 4 },
+  memberProfileCentre: { fontSize: 10, color: "#5E5E5E" },
+  memberProfileBio: { fontSize: 12, lineHeight: 16, color: "#5E5E5E" },
+  memberProfileSection: { fontSize: 16, fontWeight: "600", color: "#000000" },
+  memberProfileSkill: { fontSize: 12, fontWeight: "700", color: "#000000" },
+  memberProfileDetail: { fontSize: 12, lineHeight: 16, color: "#222222" },
+  memberProfileMuted: { fontSize: 12, lineHeight: 16, color: "#5E5E5E" },
+  memberProfileAccreditation: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  memberProfileYearText: { fontSize: 14, fontWeight: "700", color: "#000000" },
+  memberProfileAccreditationCopy: { flex: 1, gap: 5 },
+  memberProfileSkillBlock: { gap: 5, paddingHorizontal: 16 },
   memberProfileSectionTitle: {
     fontSize: FONT.headline,
     fontWeight: "700",
@@ -8051,8 +8236,6 @@ const styles = StyleSheet.create({
   analyticsPassportName: { fontSize: FONT.headerTitle, fontWeight: "700", color: "#1A1A1A" },
   analyticsPassportMetaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   analyticsPassportMeta: { fontSize: FONT.secondary, color: "#777777" },
-  analyticsLevelBadge: { borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: "#DFF5F3" },
-  analyticsLevelText: { fontSize: FONT.caption, fontWeight: "600", color: "#5B6666" },
   analyticsPassportCards: { gap: 20, marginTop: 12 },
   analyticsPassportCard: {
     minHeight: 100,
@@ -8139,100 +8322,73 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     gap: 20,
   },
-  analyticsChildIdentity: { minHeight: 88, marginBottom: 8, flexDirection: "row", alignItems: "center", gap: 24, paddingHorizontal: 10, paddingVertical: 2 },
-  analyticsChildAvatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: "#E5E7EB" },
-  analyticsChildCopy: { flex: 1, gap: 8 },
-  analyticsChildName: { fontSize: FONT.heading, fontWeight: "600", color: "#222222" },
-  analyticsChildMetaRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  analyticsChildMeta: { fontSize: FONT.secondary, color: "#777777" },
-  analyticsMetricRow: { flexDirection: "row", gap: 14 },
+  analyticsChildIdentity: { minHeight: 112, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 15, padding: 16 },
+  analyticsChildAvatar: { width: 85, height: 80, borderRadius: 40, backgroundColor: "#E5E7EB" },
+  analyticsChildCopy: { flex: 1, alignItems: "center", gap: 8 },
+  analyticsChildName: { fontSize: 18, fontWeight: "600", color: "#222222" },
+  analyticsChildMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  analyticsChildMeta: { fontSize: 14, color: "#5E5E5E" },
+  analyticsLevelBadge: { height: 25, borderRadius: 4, paddingHorizontal: 8, backgroundColor: "#D7F4F3", alignItems: "center", justifyContent: "center" },
+  analyticsLevelText: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  analyticsMetricRow: { flexDirection: "row", gap: 16 },
   dashboardPictureCard: {
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000000",
-    shadowOpacity: 0.09,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 12,
-    elevation: 4,
+    minHeight: 131,
+    borderRadius: 12,
+    padding: 16,
+    gap: 10,
+    overflow: "hidden",
+    justifyContent: "flex-start",
   },
-  dashboardPictureHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
-  dashboardPictureHeaderCopy: { flex: 1, gap: 10 },
-  dashboardPictureTitle: { fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
-  dashboardPictureHero: { width: 74, height: 74 },
-  dashboardBadge: { alignSelf: "flex-start", borderRadius: 4, paddingHorizontal: 9, paddingVertical: 4 },
-  dashboardBadgeTeal: { backgroundColor: "#DFF5F3" },
-  dashboardBadgeAmber: { backgroundColor: "#F3E6C4" },
-  dashboardBadgeText: { fontSize: FONT.caption, fontWeight: "600" },
-  dashboardBadgeTextTeal: { color: "#3A6F6B" },
-  dashboardBadgeTextAmber: { color: "#7A6240" },
-  dashboardPictureText: { marginTop: 14, fontSize: FONT.caption, lineHeight: 16, color: "#333333" },
-  dashboardPictureUnlock: { marginTop: 10, fontSize: FONT.caption, fontWeight: "600", color: "#222222", textDecorationLine: "underline" },
-  dashboardMetricCard: {
-    flex: 1,
-    minHeight: 96,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000000",
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 14,
-    elevation: 4,
-  },
-  dashboardMetricValueRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
-  dashboardMetricIcon: { width: 26, height: 26 },
-  dashboardMetricValue: { fontSize: 28, lineHeight: 32, fontWeight: "700", color: "#1A1A1A" },
-  dashboardMetricLabel: { fontSize: FONT.caption, lineHeight: 16, color: "#4A4A4A", textAlign: "center" },
+  dashboardPictureBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, width: "100%", height: "100%" },
+  dashboardPictureHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  dashboardPictureTitle: { flex: 1, fontSize: 16, fontWeight: "500", color: "#FFFFFF" },
+  dashboardPatternBadge: { height: 25, borderRadius: 4, paddingHorizontal: 8, backgroundColor: "#FBF0D8", alignItems: "center", justifyContent: "center" },
+  dashboardPatternText: { fontSize: 10, fontWeight: "600", color: "#222222" },
+  dashboardPictureText: { fontSize: 10, lineHeight: 16, color: "#FFFFFF" },
   dashboardRecordCard: {
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 10,
-    elevation: 3,
+    minHeight: 100,
+    borderRadius: 12,
+    padding: 16,
+    gap: 10,
+    overflow: "hidden",
+    justifyContent: "center",
   },
-  dashboardRecordHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  dashboardRecordTitle: { flex: 1, fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
-  dashboardRecordArt: { width: 78, height: 70 },
-  dashboardRecordRows: { marginTop: 8, gap: 6 },
+  dashboardBannerImage: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, width: "100%", height: "100%" },
+  dashboardBannerTitle: { fontSize: 16, fontWeight: "500", color: "#FFFFFF" },
+  dashboardBannerEmpty: { fontSize: 10, color: "#FFFFFF" },
+  dashboardRecordRows: { gap: 4 },
   dashboardRecordRow: {
-    minHeight: 24,
-    borderRadius: 4,
-    paddingHorizontal: 8,
+    minHeight: 22,
+    borderRadius: 12,
+    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    backgroundColor: "#E9F7F6",
+    gap: 8,
+    backgroundColor: "rgba(255,255,255,0.3)",
   },
-  dashboardRecordName: { flex: 1, fontSize: FONT.micro, color: "#222222" },
-  dashboardRecordDate: { fontSize: FONT.micro, color: "#222222" },
+  dashboardRecordName: { flex: 1, fontSize: 10, color: "#FFFFFF" },
+  dashboardRecordDate: { fontSize: 10, color: "#FFFFFF" },
   dashboardActionCard: {
-    minHeight: 146,
-    borderRadius: 14,
+    height: 100,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 10,
-    elevation: 3,
+    overflow: "hidden",
   },
-  dashboardActionArt: { width: 82, height: 80 },
-  dashboardActionTitle: { fontSize: FONT.headline, fontWeight: "600", color: "#222222" },
+  dashboardActionTitle: { fontSize: 16, fontWeight: "500", color: "#FFFFFF" },
+  dashboardMetricCard: {
+    flex: 1,
+    minHeight: 111,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: "flex-start",
+    justifyContent: "flex-start",
+    gap: 4,
+    backgroundColor: "#0ABAB5",
+  },
+  dashboardMetricValue: { fontSize: 16, fontWeight: "500", color: "#FFFFFF" },
+  dashboardMetricLabel: { fontSize: 10, lineHeight: 14, color: "#FFFFFF" },
   activityInsightCard: {
     borderRadius: 16,
     paddingHorizontal: 16,
