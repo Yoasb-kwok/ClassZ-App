@@ -1567,6 +1567,20 @@ function orderDateRange(order: { date_range?: string | null; starts_on?: string 
   return start || end
 }
 
+function orderLessonRows(values?: string[] | null): LessonDate[] {
+  return (values || []).filter(Boolean).map((raw, index) => {
+    const parsed = new Date(raw)
+    if (Number.isNaN(parsed.getTime())) return { lesson: index + 1, dateLabel: raw, weekday: "", time: "" }
+    const dateLabel = parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    const weekday = parsed.toLocaleDateString("en-US", { weekday: "short" })
+    const hasClock = /T\d{2}:\d{2}|\d{1,2}:\d{2}\s*(AM|PM)/i.test(raw)
+    const time = hasClock
+      ? parsed.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" ", "")
+      : ""
+    return { lesson: index + 1, dateLabel, weekday, time }
+  })
+}
+
 function dateKey(raw?: string | Date | null) {
   const d = raw instanceof Date ? raw : raw ? new Date(raw) : null
   if (!d || Number.isNaN(d.getTime())) return ""
@@ -2062,6 +2076,26 @@ function TransactionDetailScreen({
             )}
             {(order.child_name || order.student_name) ? <Text style={styles.classDetailPersonNameFill}>{order.child_name || order.student_name}</Text> : null}
           </View>
+          <View style={styles.transactionCard}>
+            {(order.lesson_count ?? order.total_lessons) || orderDateRange(order) ? (
+              <View style={styles.transactionDatesSummary}>
+                {(order.lesson_count ?? order.total_lessons) ? (
+                  <Text style={styles.transactionDatesCount}>{`${order.lesson_count ?? order.total_lessons} lessons`}</Text>
+                ) : null}
+                {(order.lesson_count ?? order.total_lessons) && orderDateRange(order) ? <View style={styles.figmaDot} /> : null}
+                {orderDateRange(order) ? <Text style={styles.transactionDatesRange}>{orderDateRange(order)}</Text> : null}
+              </View>
+            ) : null}
+            <View style={styles.reservationDivider} />
+            {order.lesson_dates?.filter(Boolean).length ? (
+              <LessonDateRows dates={orderLessonRows(order.lesson_dates)} />
+            ) : (
+              <>
+                <Text style={styles.classOptionLessonHeading}>Lesson dates</Text>
+                <Text style={styles.programListEmpty}>Lesson dates are not included on this order.</Text>
+              </>
+            )}
+          </View>
           <Text style={styles.classDetailSectionTitle}>Payment Breakdown</Text>
           <View style={styles.reservationBreakdown}>
             <View style={styles.reservationBreakdownRow}>
@@ -2079,11 +2113,6 @@ function TransactionDetailScreen({
               <Text style={styles.reservationTotalValue}>${formatAmount(Number(order.total) || 0)}</Text>
             </View>
           </View>
-          {order.lesson_dates?.filter(Boolean).length ? order.lesson_dates.filter(Boolean).map((date) => (
-            <Text key={date} style={styles.classDetailLesson}>{formatScheduleDate(date) || date}</Text>
-          )) : (
-            <Text style={styles.programListEmpty}>Lesson dates are not included on this order.</Text>
-          )}
           </>
         )}
       </ScrollView>
@@ -7082,6 +7111,9 @@ const styles = StyleSheet.create({
   transactionCentreRow: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
   transactionCentre: { flex: 1, fontSize: 10, lineHeight: 13, color: "#5E5E5E" },
   transactionTotal: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  transactionDatesSummary: { flexDirection: "row", alignItems: "center", gap: 4 },
+  transactionDatesCount: { fontSize: 14, fontWeight: "600", color: "#222222" },
+  transactionDatesRange: { fontSize: 14, fontWeight: "400", color: "#222222" },
   transactionTotalLabel: { fontSize: FONT.body, fontWeight: "400", color: "#555555" },
   transactionDetailContent: {
     width: "100%",

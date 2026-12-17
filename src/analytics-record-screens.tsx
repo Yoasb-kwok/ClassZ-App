@@ -347,7 +347,7 @@ export function ClassRecordScreen({ navigation, route }: { navigation: any; rout
       <ScrollView contentContainerStyle={styles.programContent} showsVerticalScrollIndicator={false}>
         {!record ? <Text style={styles.noteBody}>This record is no longer available. Refresh your learning records.</Text> : (
           <>
-            <PhotoSlot uri={null} style={styles.programBanner} />
+            <PhotoSlot uri={photo} style={styles.programBanner} />
             <View style={styles.programIntro}>
               <Text style={styles.programTitle}>{route.params.programTitle}</Text>
               <View style={styles.programMeta}>
